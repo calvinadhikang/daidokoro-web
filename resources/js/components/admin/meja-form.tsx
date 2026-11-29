@@ -5,9 +5,10 @@ import {
     inputClassName,
     labelClassName,
 } from '@/components/admin/menu-form';
-import type { MejaForm } from '@/types/meja';
+import type { MejaForm, MejaUpdateForm } from '@/types/meja';
 
-type InertiaMejaForm = ReturnType<typeof useForm<MejaForm>>;
+type InertiaMejaCreateForm = ReturnType<typeof useForm<MejaForm>>;
+type InertiaMejaUpdateForm = ReturnType<typeof useForm<MejaUpdateForm>>;
 
 function FieldError({ message }: { message?: string }) {
     if (!message) {
@@ -18,12 +19,14 @@ function FieldError({ message }: { message?: string }) {
 }
 
 type MejaFormProps = {
-    form: InertiaMejaForm;
+    form: InertiaMejaCreateForm | InertiaMejaUpdateForm;
     formId: string;
     title: string;
     backHref: string;
     submitLabel: string;
     onSubmit: (event: React.FormEvent) => void;
+    codeEditable?: boolean;
+    codeValue?: string;
     deleteAction?: React.ReactNode;
     afterFields?: React.ReactNode;
 };
@@ -35,9 +38,15 @@ export function MejaFormFields({
     backHref,
     submitLabel,
     onSubmit,
+    codeEditable = true,
+    codeValue,
     deleteAction,
     afterFields,
 }: MejaFormProps) {
+    const createForm = codeEditable
+        ? (form as InertiaMejaCreateForm)
+        : null;
+
     return (
         <>
             <header className="sticky top-0 z-10 border-b border-[#e3e3e0] bg-[#FDFDFC]/95 px-4 py-4 backdrop-blur dark:border-[#3E3E3A] dark:bg-[#0a0a0a]/95">
@@ -58,25 +67,67 @@ export function MejaFormFields({
                 className="mx-auto max-w-lg px-4 py-6 pb-36"
             >
                 <section className="rounded-lg border border-[#e3e3e0] bg-white p-4 dark:border-[#3E3E3A] dark:bg-[#161615]">
-                    <label htmlFor="meja-code" className={labelClassName}>
-                        Table code
+                    <label htmlFor="meja-name" className={labelClassName}>
+                        Table label
                     </label>
                     <input
-                        id="meja-code"
+                        id="meja-name"
                         type="text"
-                        value={form.data.code}
+                        value={form.data.name}
                         onChange={(event) =>
-                            form.setData('code', event.target.value)
+                            form.setData('name', event.target.value)
                         }
                         className={inputClassName}
                         autoComplete="off"
-                        placeholder="e.g. A1"
+                        placeholder="e.g. Window 1"
                     />
                     <p className="mt-1.5 text-xs text-[#706f6c] dark:text-[#A1A09A]">
-                        Letters, numbers, dots, underscores, and hyphens. Shown
-                        on the table QR and recorded on customer orders.
+                        Shown to staff and customers. You can rename this
+                        anytime without reprinting the QR.
                     </p>
-                    <FieldError message={form.errors.code} />
+                    <FieldError message={form.errors.name} />
+
+                    {codeEditable && createForm ? (
+                        <div className="mt-4">
+                            <label
+                                htmlFor="meja-code"
+                                className={labelClassName}
+                            >
+                                QR code
+                            </label>
+                            <input
+                                id="meja-code"
+                                type="text"
+                                value={createForm.data.code}
+                                onChange={(event) =>
+                                    createForm.setData(
+                                        'code',
+                                        event.target.value,
+                                    )
+                                }
+                                className={inputClassName}
+                                autoComplete="off"
+                                placeholder="e.g. A1"
+                            />
+                            <p className="mt-1.5 text-xs text-[#706f6c] dark:text-[#A1A09A]">
+                                Letters, numbers, dots, underscores, and
+                                hyphens. Used in the table QR URL and cannot be
+                                changed after create.
+                            </p>
+                            <FieldError message={createForm.errors.code} />
+                        </div>
+                    ) : (
+                        <div className="mt-4">
+                            <p className={labelClassName}>QR code</p>
+                            <p className="mt-1 font-medium tabular-nums">
+                                {codeValue}
+                            </p>
+                            <p className="mt-1.5 text-xs text-[#706f6c] dark:text-[#A1A09A]">
+                                Permanent. Changing the label does not change
+                                this QR.
+                            </p>
+                        </div>
+                    )}
                 </section>
 
                 {afterFields}
@@ -108,8 +159,8 @@ export function MejaFormFields({
     );
 }
 
-export function mejaToForm(meja: { code: string }): MejaForm {
+export function mejaToForm(meja: { name: string }): MejaUpdateForm {
     return {
-        code: meja.code,
+        name: meja.name,
     };
 }

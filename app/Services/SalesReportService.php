@@ -111,7 +111,7 @@ class SalesReportService
     private function buildForChannel(?SalesChannel $channel, string $from, string $to): array
     {
         $query = Transaction::query()
-            ->with('salesChannel')
+            ->with(['salesChannel', 'meja'])
             ->whereDate('business_date', '>=', $from)
             ->whereDate('business_date', '<=', $to);
 
@@ -164,7 +164,7 @@ class SalesReportService
         }
 
         $transactions = Transaction::query()
-            ->with('salesChannel')
+            ->with(['salesChannel', 'meja'])
             ->whereDate('business_date', '>=', $from)
             ->whereDate('business_date', '<=', $to)
             ->whereHas('salesChannel', function ($query): void {

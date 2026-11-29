@@ -287,7 +287,7 @@ export default function AdminTransactionShow({
                         {' · '}
                         {transaction.customer_name}
                         {transaction.table_code
-                            ? ` · Meja ${transaction.table_code}`
+                            ? ` · Meja ${transaction.table_name ?? transaction.table_code}`
                             : ''}
                         {transaction.sales_channel?.type === 'event'
                             ? ` · ${transaction.sales_channel.name}`
@@ -308,7 +308,10 @@ export default function AdminTransactionShow({
                             </p>
                         </div>
                         <div className="flex flex-col items-end gap-1.5">
-                            <TableCodeBadge code={transaction.table_code} />
+                            <TableCodeBadge
+                                code={transaction.table_code}
+                                name={transaction.table_name}
+                            />
                             {transaction.is_admin_created && (
                                 <span className={adminPillClassName}>
                                     Admin
@@ -349,8 +352,9 @@ export default function AdminTransactionShow({
                                     <p className="mt-2 text-sm text-[#706f6c] dark:text-[#A1A09A]">
                                         Meja
                                     </p>
-                                    <p className="font-medium tabular-nums">
-                                        {transaction.table_code}
+                                    <p className="font-medium">
+                                        {transaction.table_name ??
+                                            transaction.table_code}
                                     </p>
                                 </>
                             )}
@@ -446,7 +450,9 @@ export default function AdminTransactionShow({
                             </div>
                             {transaction.table_code ? (
                                 <p className="text-sm text-[#706f6c] dark:text-[#A1A09A]">
-                                    Meja {transaction.table_code}
+                                    Meja{' '}
+                                    {transaction.table_name ??
+                                        transaction.table_code}
                                 </p>
                             ) : null}
                             <button

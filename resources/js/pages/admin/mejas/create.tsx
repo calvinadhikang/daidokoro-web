@@ -9,6 +9,7 @@ import type { MejaForm } from '@/types/meja';
 
 export default function AdminMejasCreate() {
     const form = useForm<MejaForm>({
+        name: '',
         code: '',
     });
 
