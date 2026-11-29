@@ -64,7 +64,8 @@ export default function AdminTransactionIndex({
                 (transaction.customer_phone_local ?? '').includes(query) ||
                 transaction.transaction_number.includes(query) ||
                 `#${transaction.transaction_number}`.includes(query) ||
-                (transaction.table_code ?? '').toLowerCase().includes(query),
+                (transaction.table_code ?? '').toLowerCase().includes(query) ||
+                (transaction.table_name ?? '').toLowerCase().includes(query),
         );
     }, [transactions, search]);
 
@@ -163,6 +164,9 @@ export default function AdminTransactionIndex({
                                                 <TableCodeBadge
                                                     code={
                                                         transaction.table_code
+                                                    }
+                                                    name={
+                                                        transaction.table_name
                                                     }
                                                 />
                                                 {transaction.is_admin_created && (

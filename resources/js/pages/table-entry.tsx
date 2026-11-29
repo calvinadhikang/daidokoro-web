@@ -5,6 +5,7 @@ import type { StoreStatus } from '@/types/operating-hours';
 
 type Props = {
     tableCode: string;
+    tableName: string;
     storeStatus: StoreStatus;
 };
 
@@ -45,10 +46,14 @@ function ServiceButton({
     );
 }
 
-export default function TableEntry({ tableCode, storeStatus }: Props) {
+export default function TableEntry({
+    tableCode,
+    tableName,
+    storeStatus,
+}: Props) {
     return (
         <>
-            <Head title={`Table ${tableCode}`} />
+            <Head title={`Table ${tableName}`} />
 
             <div className="flex min-h-screen flex-col bg-[#FDFDFC] text-[#1b1b18] dark:bg-[#0a0a0a] dark:text-[#EDEDEC]">
                 <main className="mx-auto flex w-full max-w-md flex-1 flex-col px-4 py-8">
@@ -60,7 +65,7 @@ export default function TableEntry({ tableCode, storeStatus }: Props) {
                             ← Home
                         </Link>
                         <h1 className="mt-4 text-2xl font-semibold">
-                            Table {tableCode}
+                            Table {tableName}
                         </h1>
                         <p className="mt-1 text-sm text-[#706f6c] dark:text-[#A1A09A]">
                             How would you like to order?
@@ -69,10 +74,7 @@ export default function TableEntry({ tableCode, storeStatus }: Props) {
 
                     <section className="mb-6 rounded-md border border-[#e3e3e0] bg-white px-4 py-3 text-sm dark:border-[#3E3E3A] dark:bg-[#161615]">
                         You scanned table{' '}
-                        <span className="font-semibold tabular-nums">
-                            {tableCode}
-                        </span>
-                        .
+                        <span className="font-semibold">{tableName}</span>.
                     </section>
 
                     {!storeStatus.is_open && (

@@ -3,23 +3,38 @@
 namespace App\Http\Requests;
 
 use Illuminate\Contracts\Validation\ValidationRule;
-use Illuminate\Validation\Rule;
+use Illuminate\Foundation\Http\FormRequest;
 
-class UpdateMejaRequest extends StoreMejaRequest
+class UpdateMejaRequest extends FormRequest
 {
+    /**
+     * Determine if the user is authorized to make this request.
+     */
+    public function authorize(): bool
+    {
+        return true;
+    }
+
     /**
      * @return array<string, ValidationRule|array<mixed>|string>
      */
     public function rules(): array
     {
         return [
-            'code' => [
+            'name' => [
                 'required',
                 'string',
-                'max:50',
-                'regex:/^[A-Za-z0-9][A-Za-z0-9._-]*$/',
-                Rule::unique('mejas', 'code')->ignore($this->route('meja')),
+                'max:100',
             ],
         ];
+    }
+
+    protected function prepareForValidation(): void
+    {
+        if ($this->has('name') && is_string($this->input('name'))) {
+            $this->merge([
+                'name' => trim($this->input('name')),
+            ]);
+        }
     }
 }

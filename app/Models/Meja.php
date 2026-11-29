@@ -9,10 +9,11 @@ use Illuminate\Support\Carbon;
 /**
  * @property int $id
  * @property string $code
+ * @property string $name
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
-#[Fillable(['code'])]
+#[Fillable(['code', 'name'])]
 class Meja extends Model
 {
 }

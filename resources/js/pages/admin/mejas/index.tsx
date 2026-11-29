@@ -19,7 +19,12 @@ function MejaListItem({ meja }: { meja: Meja }) {
             className="block rounded-lg border border-[#e3e3e0] bg-white p-4 active:bg-[#FDFDFC] dark:border-[#3E3E3A] dark:bg-[#161615] dark:active:bg-[#0a0a0a]"
         >
             <div className="flex items-center justify-between gap-3">
-                <p className="truncate font-medium tabular-nums">{meja.code}</p>
+                <div className="min-w-0">
+                    <p className="truncate font-medium">{meja.name}</p>
+                    <p className="mt-0.5 truncate text-xs tabular-nums text-[#706f6c] dark:text-[#A1A09A]">
+                        QR {meja.code}
+                    </p>
+                </div>
                 <span className="shrink-0 text-sm text-[#706f6c] dark:text-[#A1A09A]">
                     View QR
                 </span>
@@ -38,8 +43,10 @@ export default function AdminMejasIndex({ mejas }: Props) {
             return mejas;
         }
 
-        return mejas.filter((meja) =>
-            meja.code.toLowerCase().includes(query),
+        return mejas.filter(
+            (meja) =>
+                meja.name.toLowerCase().includes(query) ||
+                meja.code.toLowerCase().includes(query),
         );
     }, [mejas, search]);
 
@@ -61,7 +68,7 @@ export default function AdminMejasIndex({ mejas }: Props) {
                         type="search"
                         value={search}
                         onChange={(event) => setSearch(event.target.value)}
-                        placeholder="Search table codes..."
+                        placeholder="Search tables..."
                         className={`${inputClassName} mb-4`}
                     />
 

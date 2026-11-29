@@ -3,14 +3,16 @@ export const tableCodeBadgeClassName =
 
 export function TableCodeBadge({
     code,
+    name,
 }: {
     code: string | null | undefined;
+    name?: string | null;
 }) {
-    const tableCode = code?.trim();
+    const label = (name ?? code)?.trim();
 
-    if (!tableCode) {
+    if (!label) {
         return null;
     }
 
-    return <span className={tableCodeBadgeClassName}>Meja {tableCode}</span>;
+    return <span className={tableCodeBadgeClassName}>Meja {label}</span>;
 }

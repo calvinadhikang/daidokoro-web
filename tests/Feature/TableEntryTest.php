@@ -15,7 +15,10 @@ class TableEntryTest extends TestCase
 
     public function test_table_entry_shows_service_type_choice(): void
     {
-        Meja::query()->create(['code' => 'A1']);
+        Meja::query()->create([
+            'code' => 'A1',
+            'name' => 'Window 1',
+        ]);
 
         $response = $this->get(route('table.entry', ['code' => 'A1']));
 
@@ -23,6 +26,7 @@ class TableEntryTest extends TestCase
         $response->assertInertia(fn ($page) => $page
             ->component('table-entry')
             ->where('tableCode', 'A1')
+            ->where('tableName', 'Window 1')
             ->has('storeStatus')
         );
         $this->assertSame('A1', session('table_code'));
@@ -38,7 +42,10 @@ class TableEntryTest extends TestCase
 
     public function test_selecting_dine_in_redirects_to_login(): void
     {
-        Meja::query()->create(['code' => 'A1']);
+        Meja::query()->create([
+            'code' => 'A1',
+            'name' => 'Window 1',
+        ]);
 
         $response = $this->get(route('table.entry.select', [
             'code' => 'A1',
@@ -55,7 +62,10 @@ class TableEntryTest extends TestCase
 
     public function test_selecting_dine_out_redirects_to_login(): void
     {
-        Meja::query()->create(['code' => 'A1']);
+        Meja::query()->create([
+            'code' => 'A1',
+            'name' => 'Window 1',
+        ]);
 
         $response = $this->get(route('table.entry.select', [
             'code' => 'A1',
@@ -72,7 +82,10 @@ class TableEntryTest extends TestCase
 
     public function test_select_skips_login_when_customer_session_exists(): void
     {
-        Meja::query()->create(['code' => 'A1']);
+        Meja::query()->create([
+            'code' => 'A1',
+            'name' => 'Window 1',
+        ]);
         $customer = Customer::query()->create([
             'name' => 'Alex Tan',
             'phone' => '6281234567890',
@@ -91,7 +104,10 @@ class TableEntryTest extends TestCase
 
     public function test_checkout_records_table_code_from_session(): void
     {
-        Meja::query()->create(['code' => 'A1']);
+        Meja::query()->create([
+            'code' => 'A1',
+            'name' => 'Window 1',
+        ]);
         $customer = Customer::query()->create([
             'name' => 'Alex Tan',
             'phone' => '6281234567890',
@@ -129,8 +145,13 @@ class TableEntryTest extends TestCase
         ]);
     }
 
-    public function test_login_page_receives_table_code_from_query(): void
+    public function test_login_page_receives_table_label_from_code(): void
     {
+        Meja::query()->create([
+            'code' => 'A1',
+            'name' => 'Window 1',
+        ]);
+
         $response = $this->get(route('customer.login', [
             'service_type' => 'dine_in',
             'table' => 'A1',
@@ -140,6 +161,7 @@ class TableEntryTest extends TestCase
         $response->assertInertia(fn ($page) => $page
             ->component('customer/login')
             ->where('tableCode', 'A1')
+            ->where('tableName', 'Window 1')
             ->where('serviceType', 'dine_in')
         );
         $this->assertSame('A1', session('table_code'));
@@ -147,7 +169,10 @@ class TableEntryTest extends TestCase
 
     public function test_sync_updates_open_transaction_table_code_on_select(): void
     {
-        Meja::query()->create(['code' => 'B2']);
+        Meja::query()->create([
+            'code' => 'B2',
+            'name' => 'Patio',
+        ]);
         $customer = Customer::query()->create([
             'name' => 'Alex Tan',
             'phone' => '6281234567890',

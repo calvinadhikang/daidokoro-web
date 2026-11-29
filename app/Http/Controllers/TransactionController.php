@@ -31,7 +31,7 @@ class TransactionController extends Controller
         $date = $this->resolveFilterDate($request->query('date'), $today);
 
         $transactions = Transaction::query()
-            ->with('salesChannel')
+            ->with(['salesChannel', 'meja'])
             ->whereDate('business_date', $date)
             ->orderByDesc('created_at')
             ->get();
@@ -56,7 +56,7 @@ class TransactionController extends Controller
         $to = $validated['to'] ?? now()->toDateString();
 
         $transactions = Transaction::query()
-            ->with('salesChannel')
+            ->with(['salesChannel', 'meja'])
             ->whereDate('created_at', '>=', $from)
             ->whereDate('created_at', '<=', $to)
             ->orderByDesc('created_at')
@@ -108,7 +108,7 @@ class TransactionController extends Controller
 
     public function show(Transaction $transaction): Response
     {
-        $transaction->load(['items', 'salesChannel']);
+        $transaction->load(['items', 'salesChannel', 'meja']);
 
         $itemMenuIds = $transaction->items->pluck('menu_id');
 

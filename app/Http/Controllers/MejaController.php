@@ -14,6 +14,7 @@ class MejaController extends Controller
     public function index(): Response
     {
         $mejas = Meja::query()
+            ->orderBy('name')
             ->orderBy('code')
             ->get();
 

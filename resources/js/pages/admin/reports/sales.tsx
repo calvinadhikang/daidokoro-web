@@ -344,6 +344,9 @@ export default function AdminReportsSales({
                                                                     code={
                                                                         transaction.table_code
                                                                     }
+                                                                    name={
+                                                                        transaction.table_name
+                                                                    }
                                                                 />
                                                                 {transaction
                                                                     .sales_channel

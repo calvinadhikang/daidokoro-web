@@ -177,6 +177,9 @@ export default function AdminTransactionHistory({
                                                     code={
                                                         transaction.table_code
                                                     }
+                                                    name={
+                                                        transaction.table_name
+                                                    }
                                                 />
                                                 {transaction.is_admin_created && (
                                                     <span

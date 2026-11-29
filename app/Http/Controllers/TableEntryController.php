@@ -26,6 +26,7 @@ class TableEntryController extends Controller
 
         return Inertia::render('table-entry', [
             'tableCode' => $meja->code,
+            'tableName' => $meja->name,
             'storeStatus' => $this->storeHours->status(),
         ]);
     }
@@ -51,7 +52,7 @@ class TableEntryController extends Controller
 
                 return redirect()
                     ->route('customer.menu.index')
-                    ->with('success', 'Table '.$meja->code.' selected.');
+                    ->with('success', 'Table '.$meja->name.' selected.');
             }
         }
 

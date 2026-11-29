@@ -22,6 +22,11 @@ class StoreMejaRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'name' => [
+                'required',
+                'string',
+                'max:100',
+            ],
             'code' => [
                 'required',
                 'string',
@@ -44,10 +49,18 @@ class StoreMejaRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
+        $merge = [];
+
         if ($this->has('code') && is_string($this->input('code'))) {
-            $this->merge([
-                'code' => trim($this->input('code')),
-            ]);
+            $merge['code'] = trim($this->input('code'));
+        }
+
+        if ($this->has('name') && is_string($this->input('name'))) {
+            $merge['name'] = trim($this->input('name'));
+        }
+
+        if ($merge !== []) {
+            $this->merge($merge);
         }
     }
 }
