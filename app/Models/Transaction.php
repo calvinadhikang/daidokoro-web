@@ -29,9 +29,11 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read string $transaction_number
+ * @property-read string|null $table_name
  * @property-read Collection<int, TransactionItem> $items
  * @property-read Collection<int, QrisPayment> $qrisPayments
  * @property-read SalesChannel $salesChannel
+ * @property-read Meja|null $meja
  */
 #[Fillable([
     'sales_channel_id',
@@ -60,6 +62,7 @@ class Transaction extends Model
         'customer_phone_display',
         'customer_phone_country',
         'customer_phone_local',
+        'table_name',
     ];
 
     protected static function booted(): void
@@ -88,6 +91,14 @@ class Transaction extends Model
     public function salesChannel(): BelongsTo
     {
         return $this->belongsTo(SalesChannel::class);
+    }
+
+    /**
+     * @return BelongsTo<Meja, $this>
+     */
+    public function meja(): BelongsTo
+    {
+        return $this->belongsTo(Meja::class, 'table_code', 'code');
     }
 
     /**
@@ -189,6 +200,20 @@ class Transaction extends Model
         return Attribute::get(
             fn (): string => TransactionNumberService::format((int) $this->daily_number),
         );
+    }
+
+    /**
+     * @return Attribute<string|null, never>
+     */
+    protected function tableName(): Attribute
+    {
+        return Attribute::get(function (): ?string {
+            if (! is_string($this->table_code) || $this->table_code === '') {
+                return null;
+            }
+
+            return $this->meja?->name ?? $this->table_code;
+        });
     }
 
     /**

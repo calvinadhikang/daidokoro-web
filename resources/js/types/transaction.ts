@@ -58,6 +58,7 @@ export type Transaction = {
     customer_phone_local?: string;
     service_type: TransactionServiceType;
     table_code: string | null;
+    table_name?: string | null;
     status: TransactionStatus;
     paid_via?: PaidVia | null;
     total_bill: number;

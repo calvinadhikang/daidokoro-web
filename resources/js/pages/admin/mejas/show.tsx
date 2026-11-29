@@ -12,7 +12,7 @@ import {
 } from '@/components/admin/meja-form';
 import { ConfirmDialog } from '@/components/admin/confirm-dialog';
 import { MejaQrCard } from '@/components/admin/meja-qr-card';
-import type { Meja, MejaForm } from '@/types/meja';
+import type { Meja, MejaUpdateForm } from '@/types/meja';
 
 type Props = {
     meja: Meja;
@@ -20,7 +20,7 @@ type Props = {
 };
 
 export default function AdminMejasShow({ meja, qrUrl }: Props) {
-    const form = useForm<MejaForm>(mejaToForm(meja));
+    const form = useForm<MejaUpdateForm>(mejaToForm(meja));
     const [deleteOpen, setDeleteOpen] = useState(false);
     const [deleteLoading, setDeleteLoading] = useState(false);
 
@@ -41,12 +41,12 @@ export default function AdminMejasShow({ meja, qrUrl }: Props) {
 
     return (
         <>
-            <Head title={`Table ${meja.code}`} />
+            <Head title={`Table ${meja.name}`} />
 
             <ConfirmDialog
                 open={deleteOpen}
                 title="Delete table?"
-                description={`Delete table "${meja.code}"? Past orders that used this table code will keep their recorded code.`}
+                description={`Delete table "${meja.name}"? Past orders that used this table code will keep their recorded code.`}
                 confirmLabel="Delete"
                 variant="danger"
                 loading={deleteLoading}
@@ -57,10 +57,12 @@ export default function AdminMejasShow({ meja, qrUrl }: Props) {
             <MejaFormFields
                 form={form}
                 formId="meja-edit-form"
-                title={`Table ${meja.code}`}
+                title={`Table ${meja.name}`}
                 backHref={mejasIndex.url()}
                 submitLabel="Update table"
                 onSubmit={handleSubmit}
+                codeEditable={false}
+                codeValue={meja.code}
                 afterFields={
                     <MejaQrCard
                         url={qrUrl}

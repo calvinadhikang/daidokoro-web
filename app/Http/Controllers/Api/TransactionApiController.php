@@ -52,7 +52,7 @@ class TransactionApiController extends Controller
     {
         $channel = $this->salesChannels->resolve($request->integer('sales_channel_id') ?: null);
         $query = Transaction::query()
-            ->with('salesChannel')
+            ->with(['salesChannel', 'meja'])
             ->where('sales_channel_id', $channel->id)
             ->orderByDesc('created_at');
 

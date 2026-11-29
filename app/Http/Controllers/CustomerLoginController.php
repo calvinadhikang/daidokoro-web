@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreCustomerLoginRequest;
 use App\Models\Customer;
+use App\Models\Meja;
 use App\Services\CustomerTransactionService;
 use App\Support\CustomerFormatter;
 use Illuminate\Http\RedirectResponse;
@@ -33,9 +34,16 @@ class CustomerLoginController extends Controller
             ? $this->transactions->findActiveByPhone($customer->phone)
             : null;
 
+        $tableCode = session('table_code');
+        $tableCode = is_string($tableCode) && $tableCode !== '' ? $tableCode : null;
+        $tableName = $tableCode === null
+            ? null
+            : (Meja::query()->where('code', $tableCode)->value('name') ?? $tableCode);
+
         return Inertia::render('customer/login', [
             'serviceType' => request()->query('service_type') ?? session('service_type'),
-            'tableCode' => session('table_code'),
+            'tableCode' => $tableCode,
+            'tableName' => $tableName,
             'customer' => $customer === null ? null : CustomerFormatter::format($customer),
             'hasActiveOrder' => $activeTransaction !== null,
             'redirectTo' => $this->safeOrderRedirect(request()->query('redirect')),

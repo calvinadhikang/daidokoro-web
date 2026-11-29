@@ -22,6 +22,7 @@ class CustomerLoginTest extends TestCase
             ->missing('phonePrefix')
             ->where('serviceType', 'takeaway')
             ->where('tableCode', null)
+            ->where('tableName', null)
         );
     }
 

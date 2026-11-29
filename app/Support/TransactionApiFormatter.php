@@ -12,7 +12,7 @@ class TransactionApiFormatter
      */
     public static function formatListItem(Transaction $transaction): array
     {
-        $transaction->loadMissing('salesChannel');
+        $transaction->loadMissing(['salesChannel', 'meja']);
 
         return [
             'id' => $transaction->id,
@@ -25,6 +25,7 @@ class TransactionApiFormatter
             'deleted_at' => null,
             'service_type' => $transaction->service_type,
             'table_code' => $transaction->table_code,
+            'table_name' => $transaction->table_name,
             'sales_channel_id' => $transaction->sales_channel_id,
             'sales_channel_name' => $transaction->salesChannel?->name,
             'sales_channel_type' => $transaction->salesChannel?->type,
@@ -36,7 +37,7 @@ class TransactionApiFormatter
      */
     public static function formatDetail(Transaction $transaction): array
     {
-        $transaction->load(['items.menu', 'salesChannel']);
+        $transaction->load(['items.menu', 'salesChannel', 'meja']);
 
         $itemGroups = TransactionItemGrouper::groupByOrderedAt($transaction->items);
 
@@ -57,6 +58,7 @@ class TransactionApiFormatter
             'is_walk_in' => WalkInCustomer::isWalkInStored($transaction->customer_phone),
             'service_type' => $transaction->service_type,
             'table_code' => $transaction->table_code,
+            'table_name' => $transaction->table_name,
             'status' => $transaction->status,
             'paid_via' => $transaction->paid_via,
             'total_amount' => (string) $transaction->total_bill,
