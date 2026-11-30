@@ -26,6 +26,29 @@ class MenuCatalogService
     }
 
     /**
+     * Public and customer catalogs follow the store channel's effective
+     * availability, the same flag the cashier order list uses.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function publicBrowsePayload(?SalesChannel $channel = null): array
+    {
+        $channel ??= SalesChannel::store();
+
+        return $this->allForBrowse($channel)
+            ->map(function (MenuModel $menu) use ($channel): array {
+                $data = $menu->toArray();
+                unset($data['sales_channels']);
+                $data['price'] = $menu->effectivePrice($channel);
+                $data['is_available'] = $menu->effectiveIsAvailable($channel);
+
+                return $data;
+            })
+            ->values()
+            ->all();
+    }
+
+    /**
      * @return Collection<int, MenuModel>
      */
     public function availableForOrdering(?SalesChannel $channel = null): Collection

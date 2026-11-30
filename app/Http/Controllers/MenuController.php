@@ -68,6 +68,7 @@ class MenuController extends Controller
             $this->salesChannels->syncMenuChannels(
                 $menu,
                 $validated['sales_channel_ids'] ?? [SalesChannel::store()->id],
+                (bool) ($validated['is_available'] ?? true),
             );
         });
 
@@ -78,10 +79,13 @@ class MenuController extends Controller
 
     public function show(MenuModel $menuModel): Response
     {
+        $store = SalesChannel::store();
         $menuModel->load(['addonGroups.options', 'salesChannels']);
+        $menu = $menuModel->toArray();
+        $menu['is_available'] = $menuModel->effectiveIsAvailable($store);
 
         return Inertia::render('admin/menus/show', [
-            'menu' => $menuModel,
+            'menu' => $menu,
             'channels' => $this->channelOptions(),
             'assignedChannelIds' => $menuModel->salesChannels->pluck('id')->all(),
         ]);
@@ -92,12 +96,13 @@ class MenuController extends Controller
         $validated = $request->validated();
 
         DB::transaction(function () use ($menuModel, $validated, $request) {
+            $isAvailable = (bool) ($validated['is_available'] ?? true);
             $attributes = [
                 'name' => $validated['name'],
                 'image' => $this->resolveMenuImageUrl($request, $this->menuImages, $menuModel->image),
                 'price' => $validated['price'],
                 'pricing_type' => $validated['pricing_type'] ?? $menuModel->pricing_type,
-                'is_available' => $validated['is_available'] ?? true,
+                'is_available' => $isAvailable,
                 'is_recommended' => $validated['is_recommended'] ?? false,
             ];
 
@@ -114,7 +119,17 @@ class MenuController extends Controller
                 $this->salesChannels->syncMenuChannels(
                     $menuModel,
                     $validated['sales_channel_ids'] ?? [SalesChannel::store()->id],
+                    $isAvailable,
                 );
+            } else {
+                $store = SalesChannel::store();
+                $menuModel->unsetRelation('salesChannels');
+
+                if ($menuModel->salesChannels()->where('sales_channels.id', $store->id)->exists()) {
+                    $this->salesChannels->updateAssignedMenu($store, $menuModel, [
+                        'is_available' => $isAvailable,
+                    ]);
+                }
             }
         });
 

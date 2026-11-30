@@ -81,6 +81,41 @@ class MenuDescriptionTest extends TestCase
             ->assertJsonValidationErrors('description');
     }
 
+    public function test_admin_save_writes_availability_onto_the_store_channel(): void
+    {
+        $this->withoutVite();
+
+        $menu = MenuModel::query()->create([
+            'name' => 'Flametail Nigiri',
+            'price' => 55000,
+            'is_available' => true,
+        ]);
+        $store = SalesChannel::store();
+        $store->menus()->updateExistingPivot($menu->id, [
+            'is_available' => false,
+        ]);
+
+        $this->actingAsAdmin()
+            ->get(route('admin.menus.show', $menu))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page->where('menu.is_available', false));
+
+        $this->actingAsAdmin()
+            ->put(route('admin.menus.update', $menu), [
+                'name' => 'Flametail Nigiri',
+                'price' => 55000,
+                'is_available' => true,
+                'is_recommended' => false,
+                'addon_groups' => [],
+                'sales_channel_ids' => [$store->id],
+            ])
+            ->assertRedirect(route('admin.menus.show', $menu));
+
+        $fresh = $menu->fresh();
+        $this->assertTrue($fresh->is_available);
+        $this->assertTrue((bool) $fresh->salesChannels()->first()?->pivot?->is_available);
+    }
+
     public function test_admin_can_create_and_update_a_menu_description(): void
     {
         $description = "Slow cooked\nfor six hours.";

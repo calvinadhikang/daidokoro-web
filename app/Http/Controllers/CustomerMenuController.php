@@ -13,7 +13,7 @@ class CustomerMenuController extends Controller
     public function index(): Response
     {
         return Inertia::render('customer/menu/index', [
-            'menus' => $this->menuCatalog->allForBrowse(),
+            'menus' => $this->menuCatalog->publicBrowsePayload(),
             'categories' => $this->menuCatalog->categoriesForBrowse(),
             'serviceType' => session('service_type'),
         ]);

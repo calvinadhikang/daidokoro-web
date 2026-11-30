@@ -133,11 +133,33 @@ class MenuBrowseTest extends TestCase
 
         $response->assertRedirect(route('menu.index'));
         $this->assertFalse($menu->fresh()->is_available);
+        $this->assertFalse((bool) $menu->fresh()->salesChannels()->first()?->pivot?->is_available);
 
         $response = $this->patch(route('menu.availability.toggle', $menu));
 
         $response->assertRedirect(route('menu.index'));
         $this->assertTrue($menu->fresh()->is_available);
+        $this->assertTrue((bool) $menu->fresh()->salesChannels()->first()?->pivot?->is_available);
+    }
+
+    public function test_public_menu_list_uses_store_channel_availability(): void
+    {
+        $menu = MenuModel::query()->create([
+            'name' => 'Flametail Nigiri',
+            'price' => 55000,
+            'is_available' => true,
+        ]);
+        SalesChannel::store()->menus()->updateExistingPivot($menu->id, [
+            'is_available' => false,
+        ]);
+
+        $this->get(route('menu.index'))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('menu/index')
+                ->where('menus.0.id', $menu->id)
+                ->where('menus.0.is_available', false)
+            );
     }
 
     public function test_public_menu_detail_shows_addons_without_a_cart_action(): void

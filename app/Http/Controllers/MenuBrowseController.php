@@ -25,7 +25,7 @@ class MenuBrowseController extends Controller
         $storeStatus = $this->storeHours->status();
 
         return Inertia::render('menu/index', [
-            'menus' => $this->menuCatalog->allForBrowse($store),
+            'menus' => $this->menuCatalog->publicBrowsePayload($store),
             'categories' => $this->menuCatalog->categoriesForBrowse($store),
             'storeStatus' => $storeStatus,
             'nextOpening' => $storeStatus['is_open'] ? null : $this->storeHours->nextOpening(),
@@ -88,12 +88,21 @@ class MenuBrowseController extends Controller
 
     public function toggleAvailability(MenuModel $menuModel): RedirectResponse
     {
+        $store = SalesChannel::store();
+        $available = ! $menuModel->effectiveIsAvailable($store);
+
         $menuModel->update([
-            'is_available' => ! $menuModel->is_available,
+            'is_available' => $available,
         ]);
+
+        if ($menuModel->salesChannels()->where('sales_channels.id', $store->id)->exists()) {
+            $store->menus()->updateExistingPivot($menuModel->id, [
+                'is_available' => $available,
+            ]);
+        }
 
         return redirect()
             ->route('menu.index')
-            ->with('success', "{$menuModel->name} is now ".($menuModel->is_available ? 'available' : 'unavailable').'.');
+            ->with('success', "{$menuModel->name} is now ".($available ? 'available' : 'unavailable').'.');
     }
 }
