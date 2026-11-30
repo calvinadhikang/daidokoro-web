@@ -356,6 +356,38 @@ class SalesChannelService
         $menu->salesChannels()->sync($sync);
     }
 
+    /**
+     * Membership sync keeps each existing pivot's availability. The requested
+     * flag is written only onto a channel the menu was already assigned to.
+     * Newly checked channels stay at the sync default (available).
+     *
+     * @param  list<int>|null  $channelIds  Null leaves membership unchanged.
+     */
+    public function saveChannelAvailability(
+        MenuModel $menu,
+        SalesChannel $channel,
+        bool $isAvailable,
+        ?array $channelIds,
+    ): void {
+        $wasAssigned = $menu->salesChannels()
+            ->where('sales_channels.id', $channel->id)
+            ->exists();
+
+        if ($channelIds !== null) {
+            $this->syncMenuChannels($menu, $channelIds, null);
+        }
+
+        $menu->unsetRelation('salesChannels');
+
+        if (! $wasAssigned || ! $menu->salesChannels()->where('sales_channels.id', $channel->id)->exists()) {
+            return;
+        }
+
+        $this->updateAssignedMenu($channel, $menu, [
+            'is_available' => $isAvailable,
+        ]);
+    }
+
     public function updateAssignedMenu(
         SalesChannel $channel,
         MenuModel $menu,

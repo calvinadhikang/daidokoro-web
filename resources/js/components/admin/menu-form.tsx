@@ -57,6 +57,14 @@ function FieldError({ message }: { message?: string }) {
     return <p className="mt-1 text-xs text-[#b42318]">{message}</p>;
 }
 
+type SelectedChannel = {
+    id: number;
+    name: string;
+    assigned: boolean;
+    priceNote: string | null;
+    onChange: (channelId: number) => void;
+};
+
 type MenuFormProps = {
     form: InertiaMenuForm;
     formId: string;
@@ -65,6 +73,7 @@ type MenuFormProps = {
     submitLabel: string;
     imageSrc?: string | null;
     channels?: SalesChannelOption[];
+    selectedChannel?: SelectedChannel;
     description?: string;
     deleteAction?: React.ReactNode;
     onSubmit: (event: React.FormEvent) => void;
@@ -78,6 +87,7 @@ export function MenuFormFields({
     submitLabel,
     imageSrc = null,
     channels = [],
+    selectedChannel,
     description,
     deleteAction,
     onSubmit,
@@ -100,6 +110,12 @@ export function MenuFormFields({
     const previewSrc = form.data.remove_image
         ? null
         : localPreviewUrl ?? imageSrc ?? null;
+    const availabilityLocked = selectedChannel
+        ? !selectedChannel.assigned
+        : false;
+    const availabilityLabel = selectedChannel
+        ? `Available on ${selectedChannel.name}`
+        : 'Available';
 
     function addGroup() {
         form.setData('addon_groups', [...form.data.addon_groups, emptyGroup()]);
@@ -233,6 +249,36 @@ export function MenuFormFields({
                     </div>
 
                     <div className="space-y-4">
+                        {selectedChannel && (
+                            <div>
+                                <label
+                                    htmlFor="menu-detail-channel"
+                                    className={labelClassName}
+                                >
+                                    Saluran
+                                </label>
+                                <select
+                                    id="menu-detail-channel"
+                                    value={String(selectedChannel.id)}
+                                    onChange={(event) =>
+                                        selectedChannel.onChange(
+                                            Number(event.target.value),
+                                        )
+                                    }
+                                    className={inputClassName}
+                                >
+                                    {channels.map((channel) => (
+                                        <option
+                                            key={channel.id}
+                                            value={channel.id}
+                                        >
+                                            {channel.name}
+                                        </option>
+                                    ))}
+                                </select>
+                            </div>
+                        )}
+
                         <div>
                             <label htmlFor="name" className={labelClassName}>
                                 Name
@@ -290,6 +336,11 @@ export function MenuFormFields({
                                 className={inputClassName}
                                 placeholder="0"
                             />
+                            {selectedChannel?.priceNote ? (
+                                <p className="mt-1 text-xs text-[#706f6c] dark:text-[#A1A09A]">
+                                    {selectedChannel.priceNote}
+                                </p>
+                            ) : null}
                             <FieldError message={form.errors.price} />
                         </div>
 
@@ -313,20 +364,32 @@ export function MenuFormFields({
                             </span>
                         </label>
 
-                        <label className="flex items-center gap-3">
-                            <input
-                                type="checkbox"
-                                checked={form.data.is_available}
-                                onChange={(event) =>
-                                    form.setData(
-                                        'is_available',
-                                        event.target.checked,
-                                    )
-                                }
-                                className="h-4 w-4 rounded border-[#e3e3e0] dark:border-[#3E3E3A]"
-                            />
-                            <span className="text-sm">Available</span>
-                        </label>
+                        <div>
+                            <label
+                                className={`flex items-center gap-3${availabilityLocked ? ' opacity-60' : ''}`}
+                            >
+                                <input
+                                    type="checkbox"
+                                    checked={form.data.is_available}
+                                    disabled={availabilityLocked}
+                                    onChange={(event) =>
+                                        form.setData(
+                                            'is_available',
+                                            event.target.checked,
+                                        )
+                                    }
+                                    className="h-4 w-4 rounded border-[#e3e3e0] dark:border-[#3E3E3A]"
+                                />
+                                <span className="text-sm">
+                                    {availabilityLabel}
+                                </span>
+                            </label>
+                            {availabilityLocked && selectedChannel ? (
+                                <p className="mt-1 text-xs text-[#706f6c] dark:text-[#A1A09A]">
+                                    This menu is not on {selectedChannel.name}.
+                                </p>
+                            ) : null}
+                        </div>
 
                         <label className="flex items-center gap-3">
                             <input

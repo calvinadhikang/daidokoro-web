@@ -109,7 +109,10 @@ class MenuDescriptionTest extends TestCase
                 'addon_groups' => [],
                 'sales_channel_ids' => [$store->id],
             ])
-            ->assertRedirect(route('admin.menus.show', $menu));
+            ->assertRedirect(route('admin.menus.show', [
+                'menuModel' => $menu,
+                'sales_channel_id' => $store->id,
+            ]));
 
         $fresh = $menu->fresh();
         $this->assertTrue($fresh->is_available);
@@ -129,7 +132,9 @@ class MenuDescriptionTest extends TestCase
                 'is_recommended' => false,
                 'addon_groups' => [],
             ])
-            ->assertRedirect(route('admin.menus.index'));
+            ->assertRedirect(route('admin.menus.index', [
+                'sales_channel_id' => SalesChannel::store()->id,
+            ]));
 
         $menu = MenuModel::query()->where('name', 'Beef Bowl')->firstOrFail();
         $this->assertSame($description, $menu->description);
@@ -143,7 +148,10 @@ class MenuDescriptionTest extends TestCase
                 'is_recommended' => false,
                 'addon_groups' => [],
             ])
-            ->assertRedirect(route('admin.menus.show', $menu));
+            ->assertRedirect(route('admin.menus.show', [
+                'menuModel' => $menu,
+                'sales_channel_id' => SalesChannel::store()->id,
+            ]));
 
         $this->assertNull($menu->fresh()->description);
     }

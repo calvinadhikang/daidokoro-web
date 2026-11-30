@@ -69,6 +69,19 @@ class StoreMenuRequest extends FormRequest
         return $this->exists('description');
     }
 
+    /**
+     * Availability defaults to on. Form posts send "0"/"1", which must not be
+     * cast with a plain boolean (the string "0" is truthy in PHP).
+     */
+    public function wantsAvailable(): bool
+    {
+        if (! $this->exists('is_available')) {
+            return true;
+        }
+
+        return $this->boolean('is_available');
+    }
+
     public function normalizedDescription(): ?string
     {
         $description = $this->validated('description');

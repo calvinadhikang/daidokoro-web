@@ -534,4 +534,59 @@ class MenuApiTest extends TestCase
         ])->assertOk()
             ->assertJsonPath('menu.sales_channel_ids', [SalesChannel::store()->id]);
     }
+
+    public function test_update_availability_is_limited_to_the_requested_channel(): void
+    {
+        $store = SalesChannel::store();
+        $event = SalesChannel::query()->create([
+            'type' => SalesChannel::TYPE_EVENT,
+            'name' => 'Bazaar',
+            'starts_at' => '2026-12-01',
+            'ends_at' => '2026-12-02',
+            'closes_store' => false,
+        ]);
+        $menu = MenuModel::query()->create([
+            'name' => 'Shared Bowl',
+            'price' => 12000,
+            'is_available' => true,
+        ]);
+        $event->menus()->attach($menu->id, [
+            'price_override' => 18000,
+            'is_available' => true,
+        ]);
+
+        $this->postJson("/api/menu/update/{$menu->id}", [
+            'name' => 'Shared Bowl',
+            'price' => 12000,
+            'is_available' => false,
+            'sales_channel_id' => $event->id,
+            'sales_channel_ids' => [$store->id, $event->id],
+        ])->assertOk()
+            ->assertJsonPath('menu.is_available', false);
+
+        $fresh = $menu->fresh();
+        $this->assertTrue($fresh->is_available);
+        $this->assertTrue((bool) $fresh->salesChannels()->where('sales_channels.id', $store->id)->first()?->pivot?->is_available);
+        $this->assertFalse((bool) $fresh->salesChannels()->where('sales_channels.id', $event->id)->first()?->pivot?->is_available);
+        $this->assertSame(
+            18000,
+            (int) $fresh->salesChannels()->where('sales_channels.id', $event->id)->first()?->pivot?->price_override,
+        );
+
+        $this->getJson('/api/menu')
+            ->assertOk()
+            ->assertJsonFragment([
+                'id' => $menu->id,
+                'is_available' => true,
+                'price' => 12000,
+            ]);
+
+        $this->getJson('/api/menu?sales_channel_id='.$event->id)
+            ->assertOk()
+            ->assertJsonFragment([
+                'id' => $menu->id,
+                'is_available' => false,
+                'price' => 18000,
+            ]);
+    }
 }

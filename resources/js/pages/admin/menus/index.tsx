@@ -1,11 +1,12 @@
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
 import { useMemo, useState } from 'react';
 
 import {
     create as createMenu,
+    index as menusIndex,
     show as showMenu,
 } from '@/actions/App/Http/Controllers/MenuController';
-import { inputClassName } from '@/components/admin/menu-form';
+import { inputClassName, labelClassName } from '@/components/admin/menu-form';
 import { MenuImage } from '@/components/admin/menu-image';
 import {
     CategoryFilterRow,
@@ -17,10 +18,13 @@ import {
     type MenuBrowseFilter,
 } from '@/lib/menu-list';
 import type { Menu, MenuCategory } from '@/types/menu';
+import type { SalesChannelOption } from '@/types/sales-channel';
 
 type Props = {
     menus: Menu[];
     categories: MenuCategory[];
+    channels: SalesChannelOption[];
+    salesChannelId: number;
 };
 
 function formatPrice(price: number): string {
@@ -36,10 +40,18 @@ const availabilityFilters: Array<{
     { value: 'unavailable', label: 'Unavailable' },
 ];
 
-function MenuListItem({ menu }: { menu: Menu }) {
+function MenuListItem({
+    menu,
+    salesChannelId,
+}: {
+    menu: Menu;
+    salesChannelId: number;
+}) {
     return (
         <Link
-            href={showMenu.url(menu.id)}
+            href={showMenu.url(menu.id, {
+                query: { sales_channel_id: salesChannelId },
+            })}
             className="block rounded-lg border border-[#e3e3e0] bg-white p-4 active:bg-[#FDFDFC] dark:border-[#3E3E3A] dark:bg-[#161615] dark:active:bg-[#0a0a0a]"
         >
             <div className="flex items-start gap-3">
@@ -100,7 +112,12 @@ function MenuListItem({ menu }: { menu: Menu }) {
     );
 }
 
-export default function AdminMenusIndex({ menus, categories }: Props) {
+export default function AdminMenusIndex({
+    menus,
+    categories,
+    channels,
+    salesChannelId,
+}: Props) {
     const [search, setSearch] = useState('');
     const [availability, setAvailability] =
         useState<MenuAvailabilityFilter>('all');
@@ -136,6 +153,41 @@ export default function AdminMenusIndex({ menus, categories }: Props) {
                         </p>
                     </header>
 
+                    <div className="mb-3">
+                        <label
+                            htmlFor="menu-master-channel"
+                            className={labelClassName}
+                        >
+                            Saluran
+                        </label>
+                        <select
+                            id="menu-master-channel"
+                            value={String(salesChannelId)}
+                            onChange={(event) => {
+                                router.get(
+                                    menusIndex.url({
+                                        query: {
+                                            sales_channel_id:
+                                                event.target.value,
+                                        },
+                                    }),
+                                    {},
+                                    {
+                                        preserveState: true,
+                                        preserveScroll: true,
+                                    },
+                                );
+                            }}
+                            className={inputClassName}
+                        >
+                            {channels.map((channel) => (
+                                <option key={channel.id} value={channel.id}>
+                                    {channel.name}
+                                </option>
+                            ))}
+                        </select>
+                    </div>
+
                     <input
                         type="search"
                         value={search}
@@ -165,7 +217,9 @@ export default function AdminMenusIndex({ menus, categories }: Props) {
                     </div>
 
                     <Link
-                        href={createMenu.url()}
+                        href={createMenu.url({
+                            query: { sales_channel_id: salesChannelId },
+                        })}
                         className="mb-4 flex w-full items-center justify-center rounded-md bg-[#1b1b18] px-4 py-3 text-sm font-medium text-white dark:bg-[#EDEDEC] dark:text-[#1b1b18]"
                     >
                         Add Menu
@@ -176,7 +230,7 @@ export default function AdminMenusIndex({ menus, categories }: Props) {
                     {menus.length === 0 ? (
                         <div className="rounded-lg border border-[#e3e3e0] bg-white p-10 text-center dark:border-[#3E3E3A] dark:bg-[#161615]">
                             <p className="text-[#706f6c] dark:text-[#A1A09A]">
-                                No menu items yet.
+                                No menus on this channel.
                             </p>
                         </div>
                     ) : filteredCount === 0 ? (
@@ -202,7 +256,12 @@ export default function AdminMenusIndex({ menus, categories }: Props) {
                                     <ul className="space-y-3">
                                         {group.menus.map((menu) => (
                                             <li key={menu.id}>
-                                                <MenuListItem menu={menu} />
+                                                <MenuListItem
+                                                    menu={menu}
+                                                    salesChannelId={
+                                                        salesChannelId
+                                                    }
+                                                />
                                             </li>
                                         ))}
                                     </ul>
