@@ -6,6 +6,7 @@ use App\Models\Customer;
 use App\Models\MenuAddonGroup;
 use App\Models\MenuAddonOption;
 use App\Models\MenuModel;
+use App\Models\SalesChannel;
 use App\Models\Transaction;
 use App\Models\TransactionItem;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -62,6 +63,9 @@ class CustomerMenuOrderTest extends TestCase
         $menu = MenuModel::query()->create([
             'name' => 'Sold Out Dish',
             'price' => 25000,
+            'is_available' => false,
+        ]);
+        SalesChannel::store()->menus()->updateExistingPivot($menu->id, [
             'is_available' => false,
         ]);
 
@@ -582,7 +586,9 @@ class CustomerMenuOrderTest extends TestCase
             ->withSession($session)
             ->post(route('customer.menu.store', $menu), ['quantity' => 1]);
 
-        $menu->update(['is_available' => false]);
+        SalesChannel::store()->menus()->updateExistingPivot($menu->id, [
+            'is_available' => false,
+        ]);
 
         $response = $this
             ->withSession(array_merge($session, ['customer_cart' => session('customer_cart')]))

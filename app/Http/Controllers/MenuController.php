@@ -61,15 +61,16 @@ class MenuController extends Controller
         $channel = $this->channelForPage($request);
 
         DB::transaction(function () use ($validated, $request, $isAvailable) {
-            $menu = MenuModel::query()->create([
+            $menu = new MenuModel([
                 'name' => $validated['name'],
                 'description' => $request->normalizedDescription(),
                 'image' => $this->resolveMenuImageUrl($request, $this->menuImages),
                 'price' => $validated['price'],
                 'pricing_type' => $validated['pricing_type'] ?? MenuModel::PRICING_STANDARD,
-                'is_available' => $isAvailable,
                 'is_recommended' => $validated['is_recommended'] ?? false,
             ]);
+            $menu->initialChannelAvailability = $isAvailable;
+            $menu->save();
 
             $this->syncAddonGroups($menu, $validated['addon_groups'] ?? []);
             $this->salesChannels->syncMenuChannels(
@@ -121,10 +122,6 @@ class MenuController extends Controller
                 'pricing_type' => $validated['pricing_type'] ?? $menuModel->pricing_type,
                 'is_recommended' => $validated['is_recommended'] ?? false,
             ];
-
-            if ($isAvailable) {
-                $attributes['is_available'] = true;
-            }
 
             if ($request->hasDescription()) {
                 $attributes['description'] = $request->normalizedDescription();

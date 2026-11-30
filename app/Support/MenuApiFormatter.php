@@ -16,9 +16,7 @@ class MenuApiFormatter
     {
         $price = $menu->effectivePrice($channel);
         $pricingType = $menu->pricing_type ?: MenuModel::PRICING_STANDARD;
-        $isAvailable = $channel === null
-            ? $menu->is_available
-            : $menu->effectiveIsAvailable($channel);
+        $isAvailable = $menu->effectiveIsAvailable($channel ?? SalesChannel::store());
 
         return [
             'id' => $menu->id,

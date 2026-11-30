@@ -343,6 +343,9 @@ class MenuApiTest extends TestCase
             'price' => 15000,
             'is_available' => false,
         ]);
+        SalesChannel::store()->menus()->updateExistingPivot($other->id, [
+            'is_available' => false,
+        ]);
         $assigned->categories()->attach([$sushi->id, $drinks->id]);
         $other->categories()->attach($drinks);
 

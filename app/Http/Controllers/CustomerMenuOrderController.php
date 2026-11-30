@@ -24,7 +24,6 @@ class CustomerMenuOrderController extends Controller
     {
         $channel = SalesChannel::store();
         $menu = MenuModel::query()
-            ->where('is_available', true)
             ->with([
                 'addonGroups.options',
                 'categories:id,name',
@@ -40,6 +39,7 @@ class CustomerMenuOrderController extends Controller
             'menu' => [
                 ...$menu->toArray(),
                 'price' => $menu->effectivePrice($channel),
+                'is_available' => true,
                 'pricing_type' => $menu->pricing_type,
             ],
             'serviceType' => session('service_type'),
@@ -52,7 +52,6 @@ class CustomerMenuOrderController extends Controller
     ): RedirectResponse {
         $channel = SalesChannel::store();
         $menu = MenuModel::query()
-            ->where('is_available', true)
             ->with([
                 'addonGroups.options',
                 'salesChannels' => fn ($query) => $query->where('sales_channels.id', $channel->id),

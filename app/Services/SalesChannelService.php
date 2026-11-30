@@ -459,7 +459,7 @@ class SalesChannelService
             ]);
         }
 
-        if ($requireAvailable && (! $menu->is_available || ! $assigned->pivot->is_available)) {
+        if ($requireAvailable && ! $assigned->pivot->is_available) {
             throw ValidationException::withMessages([
                 'items' => "{$menu->name} is no longer available.",
             ]);
@@ -582,7 +582,7 @@ class SalesChannelService
             'name' => $menu->name,
             'price_label' => PriceLabel::format($price, $pricingType),
             'price_override' => $override === null ? null : (int) $override,
-            'is_available' => (bool) $menu->pivot->is_available && (bool) $menu->is_available,
+            'is_available' => (bool) $menu->pivot->is_available,
         ];
     }
 

@@ -90,13 +90,15 @@ class MenuSeeder extends Seeder
                     ]);
                 }
 
-                $menu = MenuModel::query()->create([
+                $menu = new MenuModel([
                     'name' => $name,
                     'image' => null,
                     'price' => $price,
                     'is_available' => $status === 'ACTIVE',
                     'is_recommended' => $isRecommended,
                 ]);
+                $menu->initialChannelAvailability = $status === 'ACTIVE';
+                $menu->save();
 
                 if (
                     $categoryName !== ''

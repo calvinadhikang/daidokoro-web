@@ -7,6 +7,7 @@ use App\Http\Requests\StoreTransactionRequest;
 use App\Http\Requests\UpdateTransactionItemRequest;
 use App\Http\Requests\UpdateTransactionRequest;
 use App\Models\MenuModel;
+use App\Models\SalesChannel;
 use App\Models\Transaction;
 use App\Models\TransactionItem;
 use App\Services\StoreHoursService;
@@ -86,14 +87,8 @@ class TransactionController extends Controller
 
     public function create(): Response
     {
-        $menus = MenuModel::query()
-            ->where('is_available', true)
-            ->with(['addonGroups.options'])
-            ->orderBy('name')
-            ->get();
-
         return Inertia::render('admin/transaction/create', [
-            'menus' => $menus,
+            'menus' => $this->menusForChannel(SalesChannel::store()),
         ]);
     }
 
@@ -111,23 +106,12 @@ class TransactionController extends Controller
         $transaction->load(['items', 'salesChannel', 'meja']);
 
         $itemMenuIds = $transaction->items->pluck('menu_id');
-
-        $menus = MenuModel::query()
-            ->with(['addonGroups.options'])
-            ->where(function ($query) use ($itemMenuIds) {
-                $query->where('is_available', true);
-
-                if ($itemMenuIds->isNotEmpty()) {
-                    $query->orWhereIn('id', $itemMenuIds);
-                }
-            })
-            ->orderBy('name')
-            ->get();
+        $channel = $transaction->salesChannel ?? SalesChannel::store();
 
         return Inertia::render('admin/transaction/show', [
             'transaction' => $transaction,
             'itemGroups' => TransactionItemGrouper::groupByOrderedAt($transaction->items),
-            'menus' => $menus,
+            'menus' => $this->menusForChannel($channel, $itemMenuIds->all()),
         ]);
     }
 
@@ -225,6 +209,36 @@ class TransactionController extends Controller
         return redirect()
             ->route('admin.transaction.index')
             ->with('success', 'Transaction deleted successfully.');
+    }
+
+    /**
+     * @param  list<int>  $includeMenuIds
+     */
+    private function menusForChannel(SalesChannel $channel, array $includeMenuIds = [])
+    {
+        $menus = MenuModel::query()
+            ->with([
+                'addonGroups.options',
+                'salesChannels' => fn ($query) => $query->where('sales_channels.id', $channel->id),
+            ])
+            ->where(function ($query) use ($channel, $includeMenuIds) {
+                $query->whereHas('salesChannels', function ($channelQuery) use ($channel) {
+                    $channelQuery->where('sales_channels.id', $channel->id)
+                        ->where('channel_menu.is_available', true);
+                });
+
+                if ($includeMenuIds !== []) {
+                    $query->orWhereIn('menus.id', $includeMenuIds);
+                }
+            })
+            ->orderBy('menus.name')
+            ->get();
+
+        return $menus->each(function (MenuModel $menu) use ($channel) {
+            $menu->setAttribute('price', $menu->effectivePrice($channel));
+            $menu->setAttribute('is_available', $menu->effectiveIsAvailable($channel));
+            $menu->unsetRelation('salesChannels');
+        })->values();
     }
 
     private function resolveFilterDate(mixed $requested, string $today): string

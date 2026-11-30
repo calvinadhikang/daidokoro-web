@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Category;
 use App\Models\Customer;
 use App\Models\MenuModel;
+use App\Models\SalesChannel;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -36,9 +37,12 @@ class CustomerMenuTest extends TestCase
         ]);
         $availableMenu->categories()->attach($category);
 
-        MenuModel::query()->create([
+        $soldOut = MenuModel::query()->create([
             'name' => 'Sold Out Dish',
             'price' => 25000,
+            'is_available' => false,
+        ]);
+        SalesChannel::store()->menus()->updateExistingPivot($soldOut->id, [
             'is_available' => false,
         ]);
 

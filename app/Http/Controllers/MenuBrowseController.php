@@ -91,10 +91,6 @@ class MenuBrowseController extends Controller
         $store = SalesChannel::store();
         $available = ! $menuModel->effectiveIsAvailable($store);
 
-        $menuModel->update([
-            'is_available' => $available,
-        ]);
-
         if ($menuModel->salesChannels()->where('sales_channels.id', $store->id)->exists()) {
             $store->menus()->updateExistingPivot($menuModel->id, [
                 'is_available' => $available,
