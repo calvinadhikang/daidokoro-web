@@ -7,6 +7,7 @@ use App\Http\Requests\AssignCategoryMenuRequest;
 use App\Http\Requests\StoreApiCategoryRequest;
 use App\Models\Category;
 use App\Models\MenuModel;
+use App\Models\SalesChannel;
 use App\Services\MenuCatalogService;
 use App\Services\SalesChannelService;
 use App\Support\PriceLabel;
@@ -57,14 +58,16 @@ class CategoryApiController extends Controller
             true,
         );
 
+        $store = SalesChannel::store();
+
         $menus = MenuModel::query()
-            ->orderByDesc('is_available')
+            ->with(['salesChannels' => fn ($query) => $query->where('sales_channels.id', $store->id)])
             ->orderBy('name')
-            ->get(['id', 'name', 'price', 'pricing_type', 'is_available']);
+            ->get(['id', 'name', 'price', 'pricing_type']);
 
         return response()->json([
             'category' => $this->format($category->loadCount('menus')),
-            'menus' => $menus->map(function (MenuModel $menu) use ($assignedIds) {
+            'menus' => $menus->map(function (MenuModel $menu) use ($assignedIds, $store) {
                 $pricingType = $menu->pricing_type ?: MenuModel::PRICING_STANDARD;
 
                 return [
@@ -72,10 +75,13 @@ class CategoryApiController extends Controller
                     'name' => $menu->name,
                     'price' => (int) $menu->price,
                     'price_label' => PriceLabel::format((int) $menu->price, $pricingType),
-                    'is_available' => (bool) $menu->is_available,
+                    'is_available' => $menu->effectiveIsAvailable($store),
                     'assigned' => isset($assignedIds[$menu->id]),
                 ];
-            })->values(),
+            })->sortBy([
+                fn (array $menu) => $menu['is_available'] ? 0 : 1,
+                fn (array $menu) => $menu['name'],
+            ])->values(),
         ]);
     }
 

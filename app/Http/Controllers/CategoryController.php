@@ -6,6 +6,8 @@ use App\Http\Requests\StoreCategoryRequest;
 use App\Http\Requests\UpdateCategoryRequest;
 use App\Models\Category;
 use App\Models\MenuModel;
+use App\Models\SalesChannel;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -82,14 +84,24 @@ class CategoryController extends Controller
     }
 
     /**
-     * @return \Illuminate\Database\Eloquent\Collection<int, MenuModel>
+     * @return Collection<int, MenuModel>
      */
     private function menuOptions()
     {
+        $store = SalesChannel::store();
+
         return MenuModel::query()
-            ->select('id', 'name', 'is_available')
-            ->orderByDesc('is_available')
+            ->with(['salesChannels' => fn ($query) => $query->where('sales_channels.id', $store->id)])
             ->orderBy('name')
-            ->get();
+            ->get(['id', 'name'])
+            ->each(function (MenuModel $menu) use ($store) {
+                $menu->setAttribute('is_available', $menu->effectiveIsAvailable($store));
+                $menu->unsetRelation('salesChannels');
+            })
+            ->sortBy([
+                fn (MenuModel $menu) => $menu->is_available ? 0 : 1,
+                fn (MenuModel $menu) => $menu->name,
+            ])
+            ->values();
     }
 }

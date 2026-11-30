@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\MenuModel;
+use App\Models\SalesChannel;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;
@@ -34,7 +35,9 @@ class MenuImageUploadTest extends TestCase
             'image' => $image,
         ]);
 
-        $response->assertRedirect(route('admin.menus.index'));
+        $response->assertRedirect(route('admin.menus.index', [
+            'sales_channel_id' => SalesChannel::store()->id,
+        ]));
 
         $menu = MenuModel::query()->where('name', 'Sundae')->firstOrFail();
 
@@ -63,7 +66,10 @@ class MenuImageUploadTest extends TestCase
             'image' => $image,
         ]);
 
-        $response->assertRedirect(route('admin.menus.show', $menu));
+        $response->assertRedirect(route('admin.menus.show', [
+            'menuModel' => $menu,
+            'sales_channel_id' => SalesChannel::store()->id,
+        ]));
 
         $menu->refresh();
 
@@ -155,7 +161,9 @@ class MenuImageUploadTest extends TestCase
         ]);
 
         $this->delete(route('admin.menus.destroy', $menu))
-            ->assertRedirect(route('admin.menus.index'))
+            ->assertRedirect(route('admin.menus.index', [
+                'sales_channel_id' => SalesChannel::store()->id,
+            ]))
             ->assertSessionHas('success', 'Menu deleted successfully.');
 
         $this->assertDatabaseMissing('menus', ['id' => $menu->id]);

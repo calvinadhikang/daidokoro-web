@@ -6,6 +6,7 @@ use App\Models\MenuAddonGroup;
 use App\Models\MenuAddonOption;
 use App\Models\MenuModel;
 use App\Models\OperatingHour;
+use App\Models\SalesChannel;
 use App\Models\Transaction;
 use App\Models\TransactionItem;
 use App\Services\StoreHoursService;
@@ -382,6 +383,9 @@ class TransactionApiTest extends TestCase
         $menu = MenuModel::query()->create([
             'name' => 'Sold Out Roll',
             'price' => 45000,
+            'is_available' => false,
+        ]);
+        SalesChannel::store()->menus()->updateExistingPivot($menu->id, [
             'is_available' => false,
         ]);
 
@@ -790,6 +794,9 @@ class TransactionApiTest extends TestCase
         $menu = MenuModel::query()->create([
             'name' => 'Sold Out Roll',
             'price' => 45000,
+            'is_available' => false,
+        ]);
+        SalesChannel::store()->menus()->updateExistingPivot($menu->id, [
             'is_available' => false,
         ]);
 

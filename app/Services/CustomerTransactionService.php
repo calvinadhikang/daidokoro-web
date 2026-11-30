@@ -142,13 +142,17 @@ class CustomerTransactionService
     {
         $unavailable = [];
 
+        $store = SalesChannel::store();
+
         foreach ($cartItems as $lineItem) {
             $menu = MenuModel::query()
-                ->where('is_available', true)
-                ->with(['addonGroups.options'])
+                ->with([
+                    'addonGroups.options',
+                    'salesChannels' => fn ($query) => $query->where('sales_channels.id', $store->id),
+                ])
                 ->find($lineItem['menu_id']);
 
-            if ($menu === null) {
+            if ($menu === null || ! $menu->effectiveIsAvailable($store)) {
                 $unavailable[] = $lineItem['menu_name'];
 
                 continue;

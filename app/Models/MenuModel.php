@@ -37,6 +37,12 @@ class MenuModel extends Model
      */
     public ?int $assignToSalesChannelId = null;
 
+    /**
+     * Availability for the channel assigned by the created hook.
+     * The menus.is_available column is not used for selling.
+     */
+    public ?bool $initialChannelAvailability = null;
+
     protected $table = 'menus';
 
     protected static function booted(): void
@@ -47,7 +53,7 @@ class MenuModel extends Model
             $menu->salesChannels()->syncWithoutDetaching([
                 $channelId => [
                     'price_override' => null,
-                    'is_available' => $menu->is_available,
+                    'is_available' => $menu->initialChannelAvailability ?? true,
                 ],
             ]);
         });
@@ -77,10 +83,6 @@ class MenuModel extends Model
 
     public function effectiveIsAvailable(?SalesChannel $channel = null): bool
     {
-        if (! $this->is_available) {
-            return false;
-        }
-
         $pivot = $this->channelPivot($channel);
 
         if ($pivot === null) {

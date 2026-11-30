@@ -14,11 +14,13 @@ import type { SalesChannelOption } from '@/types/sales-channel';
 type Props = {
     channels: SalesChannelOption[];
     defaultChannelIds: number[];
+    salesChannelId: number;
 };
 
 export default function AdminMenusCreate({
     channels,
     defaultChannelIds,
+    salesChannelId,
 }: Props) {
     const form = useForm<MenuForm>({
         name: '',
@@ -35,7 +37,10 @@ export default function AdminMenusCreate({
 
     function handleSubmit(event: React.FormEvent) {
         event.preventDefault();
-        form.transform((data) => normalizeMenuFormForSubmit(data));
+        form.transform((data) => ({
+            ...normalizeMenuFormForSubmit(data),
+            sales_channel_id: salesChannelId,
+        }));
         form.post(store.url(), { forceFormData: true });
     }
 
@@ -46,7 +51,9 @@ export default function AdminMenusCreate({
                 form={form}
                 formId="menu-create-form"
                 title="New Menu"
-                backHref={menusIndex.url()}
+                backHref={menusIndex.url({
+                    query: { sales_channel_id: salesChannelId },
+                })}
                 submitLabel="Save menu"
                 channels={channels}
                 onSubmit={handleSubmit}

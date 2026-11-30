@@ -156,10 +156,10 @@ class EventController extends Controller
                 'image' => $this->resolveMenuImageUrl($request, $this->menuImages),
                 'price' => $validated['price'],
                 'pricing_type' => $validated['pricing_type'] ?? MenuModel::PRICING_STANDARD,
-                'is_available' => $validated['is_available'] ?? true,
                 'is_recommended' => $validated['is_recommended'] ?? false,
             ]);
             $menu->assignToSalesChannelId = $salesChannel->id;
+            $menu->initialChannelAvailability = (bool) ($validated['is_available'] ?? true);
             $menu->save();
 
             $this->syncAddonGroups($menu, $validated['addon_groups'] ?? []);

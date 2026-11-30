@@ -9,7 +9,6 @@ use App\Http\Requests\UpdateMenuRequest;
 use App\Models\MenuAddonGroup;
 use App\Models\MenuAddonOption;
 use App\Models\MenuModel;
-use App\Models\SalesChannel;
 use App\Services\MenuCatalogService;
 use App\Services\MenuImageService;
 use App\Services\SalesChannelService;
@@ -60,26 +59,27 @@ class MenuApiController extends Controller
     public function store(StoreMenuRequest $request): JsonResponse
     {
         $validated = $request->validated();
+        $isAvailable = $request->wantsAvailable();
         $channel = $this->salesChannels->resolve(
             isset($validated['sales_channel_id']) ? (int) $validated['sales_channel_id'] : null,
         );
 
-        $menu = DB::transaction(function () use ($validated, $request, $channel) {
+        $menu = DB::transaction(function () use ($validated, $request, $channel, $isAvailable) {
             $menu = new MenuModel([
                 'name' => $validated['name'],
                 'description' => $request->normalizedDescription(),
                 'image' => $this->resolveMenuImageUrl($request, $this->menuImages),
                 'price' => $validated['price'],
                 'pricing_type' => $validated['pricing_type'] ?? MenuModel::PRICING_STANDARD,
-                'is_available' => $validated['is_available'] ?? true,
                 'is_recommended' => $validated['is_recommended'] ?? false,
             ]);
+            $menu->initialChannelAvailability = $isAvailable;
             if (! array_key_exists('sales_channel_ids', $validated)) {
                 $menu->assignToSalesChannelId = $channel->id;
             }
 
             $menu->save();
-            $this->syncChannelsIfRequested($menu, $validated);
+            $this->syncChannelsIfRequested($menu, $validated, $isAvailable);
 
             $this->syncAddonGroups($menu, $validated['addon_groups'] ?? []);
             $menu->categories()->sync($validated['category_ids'] ?? []);
@@ -102,17 +102,17 @@ class MenuApiController extends Controller
     public function update(UpdateMenuRequest $request, MenuModel $menuModel): JsonResponse
     {
         $validated = $request->validated();
+        $isAvailable = $request->wantsAvailable();
         $channel = $this->salesChannels->resolve(
             isset($validated['sales_channel_id']) ? (int) $validated['sales_channel_id'] : null,
         );
 
-        DB::transaction(function () use ($menuModel, $validated, $request, $channel) {
+        DB::transaction(function () use ($menuModel, $validated, $request, $channel, $isAvailable) {
             $attributes = [
                 'name' => $validated['name'],
                 'image' => $this->resolveMenuImageUrl($request, $this->menuImages, $menuModel->image),
                 'price' => $validated['price'],
                 'pricing_type' => $validated['pricing_type'] ?? $menuModel->pricing_type,
-                'is_available' => $validated['is_available'] ?? true,
                 'is_recommended' => $validated['is_recommended'] ?? false,
             ];
 
@@ -125,8 +125,14 @@ class MenuApiController extends Controller
             $menuModel->addonGroups()->delete();
             $this->syncAddonGroups($menuModel, $validated['addon_groups'] ?? []);
             $menuModel->categories()->sync($validated['category_ids'] ?? []);
-            $this->syncChannelsIfRequested($menuModel, $validated);
-            $this->applyChannelAvailability($menuModel, $channel, (bool) ($validated['is_available'] ?? true));
+            $this->salesChannels->saveChannelAvailability(
+                $menuModel,
+                $channel,
+                $isAvailable,
+                array_key_exists('sales_channel_ids', $validated)
+                    ? ($validated['sales_channel_ids'] ?? [])
+                    : null,
+            );
         });
 
         $menuModel->load([
@@ -173,7 +179,7 @@ class MenuApiController extends Controller
     /**
      * @param  array<string, mixed>  $validated
      */
-    private function syncChannelsIfRequested(MenuModel $menu, array $validated): void
+    private function syncChannelsIfRequested(MenuModel $menu, array $validated, bool $isAvailable): void
     {
         if (! array_key_exists('sales_channel_ids', $validated)) {
             return;
@@ -182,21 +188,8 @@ class MenuApiController extends Controller
         $this->salesChannels->syncMenuChannels(
             $menu,
             $validated['sales_channel_ids'] ?? [],
-            (bool) ($validated['is_available'] ?? $menu->is_available),
+            $isAvailable,
         );
-    }
-
-    private function applyChannelAvailability(MenuModel $menu, SalesChannel $channel, bool $isAvailable): void
-    {
-        $menu->unsetRelation('salesChannels');
-
-        if (! $menu->salesChannels()->where('sales_channels.id', $channel->id)->exists()) {
-            return;
-        }
-
-        $this->salesChannels->updateAssignedMenu($channel, $menu, [
-            'is_available' => $isAvailable,
-        ]);
     }
 
     /**

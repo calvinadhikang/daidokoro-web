@@ -19,9 +19,14 @@ class MenuCatalogService
 
         return $this->channelQuery($channel)
             ->with(['addonGroups.options', 'categories:id,name'])
-            ->orderByDesc('is_available')
-            ->orderByDesc('is_recommended')
-            ->orderBy('name')
+            ->leftJoin('channel_menu as browse_channel_menu', function ($join) use ($channel) {
+                $join->on('browse_channel_menu.menu_id', '=', 'menus.id')
+                    ->where('browse_channel_menu.sales_channel_id', '=', $channel->id);
+            })
+            ->select('menus.*')
+            ->orderByDesc('browse_channel_menu.is_available')
+            ->orderByDesc('menus.is_recommended')
+            ->orderBy('menus.name')
             ->get();
     }
 
@@ -57,7 +62,6 @@ class MenuCatalogService
 
         return $this->channelQuery($channel, availableOnly: true)
             ->with(['addonGroups.options', 'categories:id,name'])
-            ->where('menus.is_available', true)
             ->orderByDesc('is_recommended')
             ->orderBy('name')
             ->get();
@@ -73,8 +77,7 @@ class MenuCatalogService
         return $this->categoryFilterQuery()
             ->whereHas(
                 'menus',
-                fn ($query) => $this->constrainMenusToChannel($query, $channel, availableOnly: true)
-                    ->where('menus.is_available', true),
+                fn ($query) => $this->constrainMenusToChannel($query, $channel, availableOnly: true),
             )
             ->orderBy('name')
             ->get(['id', 'name']);
