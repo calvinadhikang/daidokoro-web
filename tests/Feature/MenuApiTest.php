@@ -215,6 +215,27 @@ class MenuApiTest extends TestCase
         $this->assertDatabaseMissing('menus', ['id' => $menu->id]);
     }
 
+    public function test_update_turns_store_channel_availability_back_on(): void
+    {
+        $menu = MenuModel::query()->create([
+            'name' => 'Flametail Nigiri',
+            'price' => 55000,
+            'is_available' => true,
+        ]);
+        SalesChannel::store()->menus()->updateExistingPivot($menu->id, [
+            'is_available' => false,
+        ]);
+
+        $this->postJson("/api/menu/update/{$menu->id}", [
+            'name' => 'Flametail Nigiri',
+            'price' => 55000,
+            'is_available' => true,
+        ])->assertOk()
+            ->assertJsonPath('menu.is_available', true);
+
+        $this->assertTrue((bool) $menu->fresh()->salesChannels()->first()?->pivot?->is_available);
+    }
+
     public function test_toggle_availability_flips_is_available(): void
     {
         $menu = MenuModel::query()->create([

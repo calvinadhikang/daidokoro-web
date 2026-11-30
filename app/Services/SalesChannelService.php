@@ -334,7 +334,7 @@ class SalesChannelService
     /**
      * @param  list<int>  $channelIds
      */
-    public function syncMenuChannels(MenuModel $menu, array $channelIds): void
+    public function syncMenuChannels(MenuModel $menu, array $channelIds, ?bool $isAvailable = null): void
     {
         $channelIds = array_values(array_unique(array_map('intval', $channelIds)));
 
@@ -349,7 +349,7 @@ class SalesChannelService
             $pivot = $existing->get($channelId)?->pivot;
             $sync[$channelId] = [
                 'price_override' => $pivot?->price_override,
-                'is_available' => $pivot?->is_available ?? true,
+                'is_available' => $isAvailable ?? ($pivot?->is_available ?? true),
             ];
         }
 

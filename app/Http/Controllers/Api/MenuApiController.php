@@ -9,6 +9,7 @@ use App\Http\Requests\UpdateMenuRequest;
 use App\Models\MenuAddonGroup;
 use App\Models\MenuAddonOption;
 use App\Models\MenuModel;
+use App\Models\SalesChannel;
 use App\Services\MenuCatalogService;
 use App\Services\MenuImageService;
 use App\Services\SalesChannelService;
@@ -105,7 +106,7 @@ class MenuApiController extends Controller
             isset($validated['sales_channel_id']) ? (int) $validated['sales_channel_id'] : null,
         );
 
-        DB::transaction(function () use ($menuModel, $validated, $request) {
+        DB::transaction(function () use ($menuModel, $validated, $request, $channel) {
             $attributes = [
                 'name' => $validated['name'],
                 'image' => $this->resolveMenuImageUrl($request, $this->menuImages, $menuModel->image),
@@ -125,6 +126,7 @@ class MenuApiController extends Controller
             $this->syncAddonGroups($menuModel, $validated['addon_groups'] ?? []);
             $menuModel->categories()->sync($validated['category_ids'] ?? []);
             $this->syncChannelsIfRequested($menuModel, $validated);
+            $this->applyChannelAvailability($menuModel, $channel, (bool) ($validated['is_available'] ?? true));
         });
 
         $menuModel->load([
@@ -177,7 +179,24 @@ class MenuApiController extends Controller
             return;
         }
 
-        $this->salesChannels->syncMenuChannels($menu, $validated['sales_channel_ids'] ?? []);
+        $this->salesChannels->syncMenuChannels(
+            $menu,
+            $validated['sales_channel_ids'] ?? [],
+            (bool) ($validated['is_available'] ?? $menu->is_available),
+        );
+    }
+
+    private function applyChannelAvailability(MenuModel $menu, SalesChannel $channel, bool $isAvailable): void
+    {
+        $menu->unsetRelation('salesChannels');
+
+        if (! $menu->salesChannels()->where('sales_channels.id', $channel->id)->exists()) {
+            return;
+        }
+
+        $this->salesChannels->updateAssignedMenu($channel, $menu, [
+            'is_available' => $isAvailable,
+        ]);
     }
 
     /**
