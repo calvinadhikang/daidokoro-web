@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 
+import { inputClassName } from '@/components/admin/menu-form';
 import { cn } from '@/lib/utils';
 
 type ConfirmDialogProps = {
@@ -149,7 +150,7 @@ export function ConfirmDialog({
                             value={phrase}
                             autoComplete="off"
                             onChange={(event) => setPhrase(event.target.value)}
-                            className="w-full rounded-md border border-[#e3e3e0] bg-white px-3 py-2.5 text-sm outline-none focus:border-[#1b1b18] dark:border-[#3E3E3A] dark:bg-[#0a0a0a] dark:focus:border-[#EDEDEC]"
+                            className={inputClassName}
                         />
                     </div>
                 )}
