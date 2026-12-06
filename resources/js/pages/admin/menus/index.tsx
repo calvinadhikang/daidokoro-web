@@ -1,5 +1,5 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 
 import {
     create as createMenu,
@@ -12,11 +12,9 @@ import {
     CategoryFilterRow,
     FilterButton,
 } from '@/components/menu/category-filter-row';
-import {
-    prepareMenuList,
-    type MenuAvailabilityFilter,
-    type MenuBrowseFilter,
-} from '@/lib/menu-list';
+import { prepareMenuList } from '@/lib/menu-list';
+import type { MenuAvailabilityFilter } from '@/lib/menu-list';
+import { useRememberedMenuBrowse } from '@/lib/use-remembered-menu-browse';
 import type { Menu, MenuCategory } from '@/types/menu';
 import type { SalesChannelOption } from '@/types/sales-channel';
 
@@ -73,7 +71,7 @@ function MenuListItem({
                                     </span>
                                 )}
                             </div>
-                            <p className="mt-1 tabular-nums text-sm text-[#706f6c] dark:text-[#A1A09A]">
+                            <p className="mt-1 text-sm text-[#706f6c] tabular-nums dark:text-[#A1A09A]">
                                 {formatPrice(menu.price)}
                                 {menu.pricing_type === 'weight_based'
                                     ? ' / 100g'
@@ -118,10 +116,16 @@ export default function AdminMenusIndex({
     channels,
     salesChannelId,
 }: Props) {
-    const [search, setSearch] = useState('');
-    const [availability, setAvailability] =
-        useState<MenuAvailabilityFilter>('all');
-    const [browseFilter, setBrowseFilter] = useState<MenuBrowseFilter>('all');
+    const {
+        search,
+        setSearch,
+        browseFilter,
+        setBrowseFilter,
+        availability,
+        setAvailability,
+        listRef,
+        onListScroll,
+    } = useRememberedMenuBrowse();
 
     const groupedMenus = useMemo(
         () => prepareMenuList(menus, search, availability, browseFilter),
@@ -143,7 +147,7 @@ export default function AdminMenusIndex({
         <>
             <Head title="Menu Master" />
             <div className="flex h-[calc(100dvh-7.5rem)] flex-col px-4 py-4">
-                <div className="mx-auto flex w-full min-w-0 max-w-lg shrink-0 flex-col">
+                <div className="mx-auto flex w-full max-w-lg min-w-0 shrink-0 flex-col">
                     <header className="mb-4">
                         <h1 className="text-2xl font-semibold">Menu Master</h1>
                         <p className="mt-1 text-sm text-[#706f6c] dark:text-[#A1A09A]">
@@ -226,7 +230,11 @@ export default function AdminMenusIndex({
                     </Link>
                 </div>
 
-                <div className="mx-auto min-h-0 w-full max-w-lg flex-1 overflow-y-auto overscroll-contain">
+                <div
+                    ref={listRef}
+                    onScroll={onListScroll}
+                    className="mx-auto min-h-0 w-full max-w-lg flex-1 overflow-y-auto overscroll-contain"
+                >
                     {menus.length === 0 ? (
                         <div className="rounded-lg border border-[#e3e3e0] bg-white p-10 text-center dark:border-[#3E3E3A] dark:bg-[#161615]">
                             <p className="text-[#706f6c] dark:text-[#A1A09A]">
