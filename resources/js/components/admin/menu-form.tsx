@@ -13,7 +13,7 @@ import type { SalesChannelOption } from '@/types/sales-channel';
 type InertiaMenuForm = ReturnType<typeof useForm<MenuForm>>;
 
 export const inputClassName =
-    'w-full rounded-md border border-[#e3e3e0] bg-white px-3 py-2.5 text-sm outline-none focus:border-[#1b1b18] dark:border-[#3E3E3A] dark:bg-[#0a0a0a] dark:focus:border-[#EDEDEC]';
+    'w-full rounded-md border border-[#e3e3e0] bg-white px-3 py-2.5 text-base outline-none focus:border-[#1b1b18] dark:border-[#3E3E3A] dark:bg-[#0a0a0a] dark:focus:border-[#EDEDEC]';
 
 export const labelClassName =
     'mb-1.5 block text-sm font-medium text-[#706f6c] dark:text-[#A1A09A]';

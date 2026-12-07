@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 
+import { inputClassName } from '@/components/admin/menu-form';
 import { cn } from '@/lib/utils';
 
 export const WEIGHT_PRESETS = [100, 150, 200, 250, 300, 500];
@@ -88,7 +89,7 @@ export function WeightGramsField({ value, onChange, disabled = false }: Props) {
                         onChange(parsed);
                     }
                 }}
-                className="mt-3 w-full rounded-md border border-[#e3e3e0] bg-white px-3 py-2.5 text-center text-sm outline-none focus:border-[#1b1b18] dark:border-[#3E3E3A] dark:bg-[#0a0a0a] dark:focus:border-[#EDEDEC]"
+                className={cn(inputClassName, 'mt-3 text-center')}
             />
             <p className="mt-1 text-xs text-[#706f6c] dark:text-[#A1A09A]">
                 gram. Boleh selain kelipatan 100, misalnya 67 gram. Harga =

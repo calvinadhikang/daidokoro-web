@@ -1,8 +1,8 @@
+import { useLayoutEffect, useRef } from 'react';
+
+import { visibleMenuCategories } from '@/lib/menu-list';
+import type { MenuBrowseFilter } from '@/lib/menu-list';
 import { cn } from '@/lib/utils';
-import {
-    visibleMenuCategories,
-    type MenuBrowseFilter,
-} from '@/lib/menu-list';
 import type { MenuCategory } from '@/types/menu';
 
 function FilterButton({
@@ -19,9 +19,11 @@ function FilterButton({
     return (
         <button
             type="button"
+            aria-pressed={active}
+            data-selected={active ? 'true' : undefined}
             onClick={onClick}
             className={cn(
-                'shrink-0 whitespace-nowrap rounded-full border px-3 py-1.5 text-xs font-medium',
+                'shrink-0 rounded-full border px-3 py-1.5 text-xs font-medium whitespace-nowrap',
                 active
                     ? tone === 'brand'
                         ? 'border-[#C56A3E] bg-[#C56A3E] text-white'
@@ -51,12 +53,38 @@ export function CategoryFilterRow({
     tone = 'ink',
     className,
 }: CategoryFilterRowProps) {
+    const rowRef = useRef<HTMLDivElement>(null);
     const visibleCategories = visibleMenuCategories(categories);
+
+    useLayoutEffect(() => {
+        const row = rowRef.current;
+
+        if (row === null) {
+            return;
+        }
+
+        const active = row.querySelector<HTMLElement>('[data-selected="true"]');
+
+        if (active === null) {
+            return;
+        }
+
+        const rowRect = row.getBoundingClientRect();
+        const activeRect = active.getBoundingClientRect();
+        const edge = 16;
+
+        if (activeRect.left < rowRect.left + edge) {
+            row.scrollLeft -= rowRect.left + edge - activeRect.left;
+        } else if (activeRect.right > rowRect.right - edge) {
+            row.scrollLeft += activeRect.right - (rowRect.right - edge);
+        }
+    }, [categories, value]);
 
     return (
         <div
+            ref={rowRef}
             className={cn(
-                '-mx-4 min-w-0 max-w-full touch-pan-x overflow-x-auto overflow-y-hidden overscroll-x-contain px-4 pb-1 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:h-0 [&::-webkit-scrollbar]:w-0',
+                '-mx-4 max-w-full min-w-0 touch-pan-x [scrollbar-width:none] overflow-x-auto overflow-y-hidden overscroll-x-contain px-4 pb-1 [-ms-overflow-style:none] [&::-webkit-scrollbar]:h-0 [&::-webkit-scrollbar]:w-0',
                 className,
             )}
         >

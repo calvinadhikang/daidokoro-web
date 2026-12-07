@@ -10,12 +10,11 @@ import {
     filterMenus,
     groupMenusForCustomer,
     prepareMenuList,
-    sortMenus
-    
-    
+    sortMenus,
 } from '@/lib/menu-list';
-import type {MenuAvailabilityFilter, MenuBrowseFilter} from '@/lib/menu-list';
+import type { MenuAvailabilityFilter } from '@/lib/menu-list';
 import { useLongPress } from '@/lib/use-long-press';
+import { useRememberedMenuBrowse } from '@/lib/use-remembered-menu-browse';
 import { cn } from '@/lib/utils';
 import type { Menu, MenuCategory } from '@/types/menu';
 
@@ -233,8 +232,14 @@ export function MenuBrowsePanel({
     linkIcon = 'plus',
     variant = 'default',
 }: MenuBrowsePanelProps) {
-    const [search, setSearch] = useState('');
-    const [browseFilter, setBrowseFilter] = useState<MenuBrowseFilter>('all');
+    const {
+        search,
+        setSearch,
+        browseFilter,
+        setBrowseFilter,
+        listRef,
+        onListScroll,
+    } = useRememberedMenuBrowse();
     const [toggleTarget, setToggleTarget] = useState<Menu | null>(null);
     const [toggleLoading, setToggleLoading] = useState(false);
 
@@ -492,7 +497,11 @@ export function MenuBrowsePanel({
             {stickyFilters ? (
                 <div className="flex min-h-0 min-w-0 flex-1 flex-col">
                     <div className="w-full min-w-0 shrink-0">{filters}</div>
-                    <div className="min-h-0 flex-1 touch-pan-y overflow-y-auto overscroll-y-contain [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:h-0 [&::-webkit-scrollbar]:w-0">
+                    <div
+                        ref={listRef}
+                        onScroll={onListScroll}
+                        className="min-h-0 flex-1 touch-pan-y [scrollbar-width:none] overflow-y-auto overscroll-y-contain [-ms-overflow-style:none] [&::-webkit-scrollbar]:h-0 [&::-webkit-scrollbar]:w-0"
+                    >
                         {list}
                     </div>
                 </div>
