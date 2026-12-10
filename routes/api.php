@@ -37,6 +37,9 @@ Route::prefix('transaction')->group(function () {
     Route::post('/items/create/{transaction}', [TransactionApiController::class, 'storeItem']);
     Route::post('/items/update/{item}', [TransactionApiController::class, 'updateItem']);
     Route::post('/items/delete/{item}', [TransactionApiController::class, 'destroyItem']);
+    Route::post('/adjustments/create/{transaction}', [TransactionApiController::class, 'storeAdjustment']);
+    Route::post('/adjustments/update/{adjustment}', [TransactionApiController::class, 'updateAdjustment']);
+    Route::post('/adjustments/delete/{adjustment}', [TransactionApiController::class, 'destroyAdjustment']);
     Route::post('/mark-paid/{transaction}', [TransactionApiController::class, 'markPaid']);
     Route::post('/delete/{transaction}', [TransactionApiController::class, 'destroy']);
 });

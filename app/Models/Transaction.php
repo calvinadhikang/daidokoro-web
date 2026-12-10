@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
+use Illuminate\Validation\ValidationException;
 
 /**
  * @property int $id
@@ -31,6 +32,7 @@ use Illuminate\Support\Carbon;
  * @property-read string $transaction_number
  * @property-read string|null $table_name
  * @property-read Collection<int, TransactionItem> $items
+ * @property-read Collection<int, TransactionAdjustment> $adjustments
  * @property-read Collection<int, QrisPayment> $qrisPayments
  * @property-read SalesChannel $salesChannel
  * @property-read Meja|null $meja
@@ -110,6 +112,14 @@ class Transaction extends Model
     }
 
     /**
+     * @return HasMany<TransactionAdjustment, $this>
+     */
+    public function adjustments(): HasMany
+    {
+        return $this->hasMany(TransactionAdjustment::class)->orderBy('id');
+    }
+
+    /**
      * @return HasMany<QrisPayment, $this>
      */
     public function qrisPayments(): HasMany
@@ -182,8 +192,23 @@ class Transaction extends Model
 
     public function recalculateTotal(): void
     {
+        $subtotal = (int) $this->items()->sum('line_total');
+        $charges = (int) $this->adjustments()
+            ->where('type', TransactionAdjustment::TYPE_CHARGE)
+            ->sum('amount');
+        $discounts = (int) $this->adjustments()
+            ->where('type', TransactionAdjustment::TYPE_DISCOUNT)
+            ->sum('amount');
+        $total = $subtotal + $charges - $discounts;
+
+        if ($total < 0) {
+            throw ValidationException::withMessages([
+                'amount' => 'The discount cannot be larger than the bill.',
+            ]);
+        }
+
         $this->update([
-            'total_bill' => (int) $this->items()->sum('line_total'),
+            'total_bill' => $total,
         ]);
     }
 

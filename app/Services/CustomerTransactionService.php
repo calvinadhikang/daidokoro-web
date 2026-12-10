@@ -39,7 +39,7 @@ class CustomerTransactionService
             ->forPhone($phone)
             ->where('sales_channel_id', SalesChannel::store()->id)
             ->whereDate('business_date', $this->storeHours->today())
-            ->with('items')
+            ->with(['items', 'adjustments'])
             ->orderByDesc('created_at')
             ->orderByDesc('id')
             ->get();
@@ -55,7 +55,7 @@ class CustomerTransactionService
         return Transaction::query()
             ->forPhone($phone)
             ->where('sales_channel_id', SalesChannel::store()->id)
-            ->with('items')
+            ->with(['items', 'adjustments'])
             ->orderBy('business_date', $direction)
             ->orderBy('created_at', $direction)
             ->orderBy('id', $direction)

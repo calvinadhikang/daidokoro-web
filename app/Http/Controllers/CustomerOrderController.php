@@ -6,6 +6,7 @@ use App\Models\Customer;
 use App\Models\QrisPayment;
 use App\Models\SalesChannel;
 use App\Models\Transaction;
+use App\Models\TransactionAdjustment;
 use App\Services\CustomerTransactionService;
 use App\Services\QrisPaymentService;
 use App\Services\StoreHoursService;
@@ -112,6 +113,7 @@ class CustomerOrderController extends Controller
      *     service_type: string,
      *     created_at: string|null,
      *     item_groups: list<array{ordered_at: string, items: list<array<string, mixed>>}>,
+     *     adjustments: list<array{id: int, type: string, description: string, amount: int}>,
      *     qris: array{qr_content: string, amount: int, expires_at: string}|null
      * }
      */
@@ -120,6 +122,8 @@ class CustomerOrderController extends Controller
         $payment = $transaction->relationLoaded('qrisPayments')
             ? $transaction->qrisPayments->first()
             : null;
+
+        $transaction->loadMissing('adjustments');
 
         return [
             'id' => $transaction->id,
@@ -130,6 +134,15 @@ class CustomerOrderController extends Controller
             'service_type' => $transaction->service_type,
             'created_at' => $transaction->created_at?->toIso8601String(),
             'item_groups' => TransactionItemGrouper::groupByOrderedAt($transaction->items),
+            'adjustments' => $transaction->adjustments
+                ->map(fn (TransactionAdjustment $adjustment) => [
+                    'id' => $adjustment->id,
+                    'type' => $adjustment->type,
+                    'description' => $adjustment->description,
+                    'amount' => $adjustment->amount,
+                ])
+                ->values()
+                ->all(),
             'qris' => (bool) config('manjo.customer_enabled')
                 && $payment instanceof QrisPayment
                 && $transaction->status !== 'paid'
