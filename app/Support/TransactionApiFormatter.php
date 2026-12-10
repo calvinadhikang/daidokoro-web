@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\Transaction;
+use App\Models\TransactionAdjustment;
 use App\Models\TransactionItem;
 
 class TransactionApiFormatter
@@ -37,7 +38,7 @@ class TransactionApiFormatter
      */
     public static function formatDetail(Transaction $transaction): array
     {
-        $transaction->load(['items.menu', 'salesChannel', 'meja']);
+        $transaction->load(['items.menu', 'adjustments', 'salesChannel', 'meja']);
 
         $itemGroups = TransactionItemGrouper::groupByOrderedAt($transaction->items);
 
@@ -62,6 +63,11 @@ class TransactionApiFormatter
             'status' => $transaction->status,
             'paid_via' => $transaction->paid_via,
             'total_amount' => (string) $transaction->total_bill,
+            'subtotal_amount' => (string) $transaction->items->sum('line_total'),
+            'adjustments' => $transaction->adjustments
+                ->map(fn (TransactionAdjustment $adjustment) => self::formatAdjustment($adjustment))
+                ->values()
+                ->all(),
             'is_admin_created' => (bool) $transaction->is_admin_created,
             'sales_channel_id' => $transaction->sales_channel_id,
             'sales_channel_name' => $transaction->salesChannel?->name,
@@ -81,6 +87,19 @@ class TransactionApiFormatter
                         ->all(),
                 ];
             }, $itemGroups),
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private static function formatAdjustment(TransactionAdjustment $adjustment): array
+    {
+        return [
+            'id' => $adjustment->id,
+            'type' => $adjustment->type,
+            'description' => $adjustment->description,
+            'amount' => (string) $adjustment->amount,
         ];
     }
 

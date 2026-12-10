@@ -2,13 +2,16 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\StoreTransactionAdjustmentRequest;
 use App\Http\Requests\StoreTransactionItemRequest;
 use App\Http\Requests\StoreTransactionRequest;
+use App\Http\Requests\UpdateTransactionAdjustmentRequest;
 use App\Http\Requests\UpdateTransactionItemRequest;
 use App\Http\Requests\UpdateTransactionRequest;
 use App\Models\MenuModel;
 use App\Models\SalesChannel;
 use App\Models\Transaction;
+use App\Models\TransactionAdjustment;
 use App\Models\TransactionItem;
 use App\Services\StoreHoursService;
 use App\Services\TransactionOrderService;
@@ -103,7 +106,7 @@ class TransactionController extends Controller
 
     public function show(Transaction $transaction): Response
     {
-        $transaction->load(['items', 'salesChannel', 'meja']);
+        $transaction->load(['items', 'adjustments', 'salesChannel', 'meja']);
 
         $itemMenuIds = $transaction->items->pluck('menu_id');
         $channel = $transaction->salesChannel ?? SalesChannel::store();
@@ -177,6 +180,61 @@ class TransactionController extends Controller
         return redirect()
             ->route('admin.transaction.show', $transaction)
             ->with('success', 'Item removed from transaction.');
+    }
+
+    public function storeAdjustment(
+        StoreTransactionAdjustmentRequest $request,
+        Transaction $transaction,
+    ): RedirectResponse {
+        $validated = $request->validated();
+
+        $this->orderService->addAdjustment(
+            $transaction,
+            $validated['type'],
+            $validated['description'],
+            (int) $validated['amount'],
+        );
+
+        return redirect()
+            ->route('admin.transaction.show', $transaction)
+            ->with('success', 'Adjustment added to transaction.');
+    }
+
+    public function updateAdjustment(
+        UpdateTransactionAdjustmentRequest $request,
+        Transaction $transaction,
+        TransactionAdjustment $adjustment,
+    ): RedirectResponse {
+        if ($adjustment->transaction_id !== $transaction->id) {
+            abort(404);
+        }
+
+        $validated = $request->validated();
+
+        $this->orderService->updateAdjustment(
+            $adjustment,
+            $validated['description'],
+            (int) $validated['amount'],
+        );
+
+        return redirect()
+            ->route('admin.transaction.show', $transaction)
+            ->with('success', 'Adjustment updated.');
+    }
+
+    public function destroyAdjustment(
+        Transaction $transaction,
+        TransactionAdjustment $adjustment,
+    ): RedirectResponse {
+        if ($adjustment->transaction_id !== $transaction->id) {
+            abort(404);
+        }
+
+        $this->orderService->deleteAdjustment($adjustment);
+
+        return redirect()
+            ->route('admin.transaction.show', $transaction)
+            ->with('success', 'Adjustment removed from transaction.');
     }
 
     public function updateStatus(Transaction $transaction): RedirectResponse

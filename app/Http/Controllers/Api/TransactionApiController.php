@@ -4,10 +4,13 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreApiTransactionRequest;
+use App\Http\Requests\StoreTransactionAdjustmentRequest;
 use App\Http\Requests\StoreTransactionItemRequest;
 use App\Http\Requests\UpdateApiTransactionRequest;
+use App\Http\Requests\UpdateTransactionAdjustmentRequest;
 use App\Http\Requests\UpdateTransactionItemRequest;
 use App\Models\Transaction;
+use App\Models\TransactionAdjustment;
 use App\Models\TransactionItem;
 use App\Services\SalesChannelService;
 use App\Services\StoreHoursService;
@@ -170,6 +173,44 @@ class TransactionApiController extends Controller
         $transaction = $this->orderService->deleteMenuItem($item);
 
         return $this->mutationResponse('Item removed from transaction.', $transaction);
+    }
+
+    public function storeAdjustment(
+        StoreTransactionAdjustmentRequest $request,
+        Transaction $transaction,
+    ): JsonResponse {
+        $validated = $request->validated();
+
+        $transaction = $this->orderService->addAdjustment(
+            $transaction,
+            $validated['type'],
+            $validated['description'],
+            (int) $validated['amount'],
+        );
+
+        return $this->mutationResponse('Adjustment added to transaction.', $transaction);
+    }
+
+    public function updateAdjustment(
+        UpdateTransactionAdjustmentRequest $request,
+        TransactionAdjustment $adjustment,
+    ): JsonResponse {
+        $validated = $request->validated();
+
+        $transaction = $this->orderService->updateAdjustment(
+            $adjustment,
+            $validated['description'],
+            (int) $validated['amount'],
+        );
+
+        return $this->mutationResponse('Adjustment updated.', $transaction);
+    }
+
+    public function destroyAdjustment(TransactionAdjustment $adjustment): JsonResponse
+    {
+        $transaction = $this->orderService->deleteAdjustment($adjustment);
+
+        return $this->mutationResponse('Adjustment removed from transaction.', $transaction);
     }
 
     private function mutationResponse(string $message, Transaction $transaction): JsonResponse

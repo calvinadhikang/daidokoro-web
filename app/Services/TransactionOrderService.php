@@ -3,8 +3,8 @@
 namespace App\Services;
 
 use App\Models\MenuModel;
-use App\Models\SalesChannel;
 use App\Models\Transaction;
+use App\Models\TransactionAdjustment;
 use App\Models\TransactionItem;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -229,6 +229,60 @@ class TransactionOrderService
             $transaction->recalculateTotal();
 
             return $item;
+        });
+    }
+
+    public function addAdjustment(
+        Transaction $transaction,
+        string $type,
+        string $description,
+        int $amount,
+    ): Transaction {
+        $this->assertEditable($transaction);
+
+        return DB::transaction(function () use ($transaction, $type, $description, $amount) {
+            $transaction->adjustments()->create([
+                'type' => $type,
+                'description' => $description,
+                'amount' => $amount,
+            ]);
+
+            $transaction->recalculateTotal();
+
+            return $transaction->fresh() ?? $transaction;
+        });
+    }
+
+    public function updateAdjustment(
+        TransactionAdjustment $adjustment,
+        string $description,
+        int $amount,
+    ): Transaction {
+        $transaction = $adjustment->transaction;
+        $this->assertEditable($transaction);
+
+        return DB::transaction(function () use ($adjustment, $transaction, $description, $amount) {
+            $adjustment->update([
+                'description' => $description,
+                'amount' => $amount,
+            ]);
+
+            $transaction->recalculateTotal();
+
+            return $transaction->fresh() ?? $transaction;
+        });
+    }
+
+    public function deleteAdjustment(TransactionAdjustment $adjustment): Transaction
+    {
+        $transaction = $adjustment->transaction;
+        $this->assertEditable($transaction);
+
+        return DB::transaction(function () use ($adjustment, $transaction) {
+            $adjustment->delete();
+            $transaction->recalculateTotal();
+
+            return $transaction->fresh() ?? $transaction;
         });
     }
 

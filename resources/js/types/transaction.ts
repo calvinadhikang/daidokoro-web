@@ -46,6 +46,16 @@ export type TransactionItemGroup = {
     items: TransactionItem[];
 };
 
+export type TransactionAdjustmentType = 'charge' | 'discount';
+
+export type TransactionAdjustment = {
+    id: number;
+    transaction_id?: number;
+    type: TransactionAdjustmentType;
+    description: string;
+    amount: number;
+};
+
 export type Transaction = {
     id: number;
     business_date?: string;
@@ -66,6 +76,7 @@ export type Transaction = {
     created_at: string;
     updated_at: string;
     items?: TransactionItem[];
+    adjustments?: TransactionAdjustment[];
     sales_channel?: {
         id: number;
         name: string;

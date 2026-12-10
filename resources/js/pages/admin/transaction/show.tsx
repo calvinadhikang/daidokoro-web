@@ -20,6 +20,7 @@ import {
     type MenuOrderLineItem,
 } from '@/components/menu/menu-order-form';
 import { ConfirmDialog } from '@/components/admin/confirm-dialog';
+import { TransactionAdjustmentsCard } from '@/components/admin/transaction-adjustments';
 import { PhoneInput } from '@/components/phone-input';
 import { DEFAULT_PHONE_REGION } from '@/lib/phone-countries';
 import { inputClassName, labelClassName } from '@/components/admin/menu-form';
@@ -77,7 +78,8 @@ export default function AdminTransactionShow({
     itemGroups,
     menus,
 }: Props) {
-    const { url } = usePage();
+    const { url, props } = usePage();
+    const pageErrors = props.errors as Record<string, string | undefined>;
     const backHref = url.includes('from=history')
         ? transactionHistory.url()
         : url.includes('from=reports')
@@ -85,6 +87,17 @@ export default function AdminTransactionShow({
           : transactionsIndex.url();
 
     const isPaid = transaction.status === 'paid';
+    const adjustments = transaction.adjustments ?? [];
+    const chargeTotal = adjustments
+        .filter((adjustment) => adjustment.type === 'charge')
+        .reduce((sum, adjustment) => sum + adjustment.amount, 0);
+    const discountTotal = adjustments
+        .filter((adjustment) => adjustment.type === 'discount')
+        .reduce((sum, adjustment) => sum + adjustment.amount, 0);
+    const subtotal = (transaction.items ?? []).reduce(
+        (sum, item) => sum + item.line_total,
+        0,
+    );
     const itemCount =
         transaction.items?.length ??
         itemGroups.reduce((sum, group) => sum + group.items.length, 0);
@@ -467,16 +480,48 @@ export default function AdminTransactionShow({
                         </form>
                     )}
 
-                    <div className="mt-4 grid grid-cols-2 gap-3 border-t border-[#e3e3e0] pt-4 dark:border-[#3E3E3A]">
-                        <div>
+                    <div className="mt-4 space-y-2 border-t border-[#e3e3e0] pt-4 dark:border-[#3E3E3A]">
+                        <div className="flex items-center justify-between gap-3">
                             <p className="text-sm text-[#706f6c] dark:text-[#A1A09A]">
                                 Total items
                             </p>
-                            <p className="text-xl font-semibold tabular-nums">
+                            <p className="text-sm font-semibold tabular-nums">
                                 {itemCount}
                             </p>
                         </div>
-                        <div>
+                        {adjustments.length > 0 && (
+                            <>
+                                <div className="flex items-center justify-between gap-3">
+                                    <p className="text-sm text-[#706f6c] dark:text-[#A1A09A]">
+                                        Subtotal
+                                    </p>
+                                    <p className="text-sm tabular-nums">
+                                        {formatPrice(subtotal)}
+                                    </p>
+                                </div>
+                                {chargeTotal > 0 && (
+                                    <div className="flex items-center justify-between gap-3">
+                                        <p className="text-sm text-[#706f6c] dark:text-[#A1A09A]">
+                                            Charges
+                                        </p>
+                                        <p className="text-sm tabular-nums">
+                                            +{formatPrice(chargeTotal)}
+                                        </p>
+                                    </div>
+                                )}
+                                {discountTotal > 0 && (
+                                    <div className="flex items-center justify-between gap-3">
+                                        <p className="text-sm text-[#706f6c] dark:text-[#A1A09A]">
+                                            Discounts
+                                        </p>
+                                        <p className="text-sm text-[#b42318] tabular-nums">
+                                            −{formatPrice(discountTotal)}
+                                        </p>
+                                    </div>
+                                )}
+                            </>
+                        )}
+                        <div className="flex items-center justify-between gap-3">
                             <p className="text-sm text-[#706f6c] dark:text-[#A1A09A]">
                                 Total bill
                             </p>
@@ -504,6 +549,11 @@ export default function AdminTransactionShow({
                     <h2 className="mb-3 text-base font-semibold">
                         Ordered items
                     </h2>
+                    {pageErrors.amount && (
+                        <p className="mb-3 text-sm text-[#b42318]">
+                            {pageErrors.amount}
+                        </p>
+                    )}
 
                     <div className="mb-6">
                         <OrderItemGroups
@@ -578,6 +628,12 @@ export default function AdminTransactionShow({
                             </div>
                         </section>
                     )}
+
+                    <TransactionAdjustmentsCard
+                        transactionId={transaction.id}
+                        adjustments={adjustments}
+                        isPaid={isPaid}
+                    />
 
                     <section className="mt-8 border-t border-[#e3e3e0] pt-6 dark:border-[#3E3E3A]">
                         <h2 className="text-sm font-medium text-[#706f6c] dark:text-[#A1A09A]">

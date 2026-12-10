@@ -127,6 +127,9 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::post('/transaction/{transaction}/items', [TransactionController::class, 'storeItem'])->name('transaction.items.store');
         Route::patch('/transaction/{transaction}/items/{item}', [TransactionController::class, 'updateItem'])->name('transaction.items.update');
         Route::delete('/transaction/{transaction}/items/{item}', [TransactionController::class, 'destroyItem'])->name('transaction.items.destroy');
+        Route::post('/transaction/{transaction}/adjustments', [TransactionController::class, 'storeAdjustment'])->name('transaction.adjustments.store');
+        Route::patch('/transaction/{transaction}/adjustments/{adjustment}', [TransactionController::class, 'updateAdjustment'])->name('transaction.adjustments.update');
+        Route::delete('/transaction/{transaction}/adjustments/{adjustment}', [TransactionController::class, 'destroyAdjustment'])->name('transaction.adjustments.destroy');
         Route::patch('/transaction/{transaction}/status', [TransactionController::class, 'updateStatus'])->name('transaction.status.update');
         Route::delete('/transaction/{transaction}', [TransactionController::class, 'destroy'])->name('transaction.destroy');
     });

@@ -4,10 +4,15 @@ import {
     OrderItemGroups,
     formatPrice,
 } from '@/components/menu/order-item-groups';
+import {
+    BillAdjustmentBreakdown,
+    itemsSubtotal,
+} from '@/components/transaction-adjustment-lines';
 import { cn } from '@/lib/utils';
 import { serviceTypeLabel, transactionStatusLabel } from '@/types/transaction';
 import type {
     PaidVia,
+    TransactionAdjustment,
     TransactionItemGroup,
     TransactionServiceType,
     TransactionStatus,
@@ -22,6 +27,7 @@ type HistoryTransaction = {
     service_type: TransactionServiceType;
     created_at: string | null;
     item_groups: TransactionItemGroup[];
+    adjustments?: TransactionAdjustment[];
 };
 
 type HistoryGroup = {
@@ -178,6 +184,16 @@ export default function CustomerOrderHistory({ sort, groups }: Props) {
                                                             </p>
                                                         )}
                                                     </div>
+
+                                                    <BillAdjustmentBreakdown
+                                                        adjustments={
+                                                            transaction.adjustments ??
+                                                            []
+                                                        }
+                                                        subtotal={itemsSubtotal(
+                                                            transaction.item_groups,
+                                                        )}
+                                                    />
 
                                                     <div className="mt-4 flex items-center justify-between border-t border-[#e3e3e0] pt-3 dark:border-[#3E3E3A]">
                                                         <p className="text-sm text-[#706f6c] dark:text-[#A1A09A]">
