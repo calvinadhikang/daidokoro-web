@@ -189,24 +189,25 @@ html:has(.story-page) {
         will-change: opacity, transform;
         transform: scale(1.12);
     }
+    /* Relative, so Vite resolves them: in dev this file is served by Vite, which doesn't serve public/. */
     .stage-counter {
-        background-image: url('/images/about/scenes/counter.svg');
+        background-image: url('../images/about/scenes/counter.svg');
         z-index: 2;
     }
     .stage-sushi {
-        background-image: url('/images/about/scenes/sushi.svg');
+        background-image: url('../images/about/scenes/sushi.svg');
         z-index: 3;
     }
     .stage-tuna {
-        background-image: url('/images/about/scenes/tuna.svg');
+        background-image: url('../images/about/scenes/tuna.svg');
         z-index: 4;
     }
     .stage-omakase {
-        background-image: url('/images/about/scenes/omakase.svg');
+        background-image: url('../images/about/scenes/omakase.svg');
         z-index: 5;
     }
     .stage-offsite {
-        background-image: url('/images/about/scenes/offsite.svg');
+        background-image: url('../images/about/scenes/offsite.svg');
         z-index: 6;
     }
     .exterior {
@@ -251,7 +252,7 @@ html:has(.story-page) {
     .threshold-inside {
         position: absolute;
         inset: -12%;
-        background: url('/images/about/scenes/counter.svg') center/cover;
+        background: url('../images/about/scenes/counter.svg') center/cover;
         filter: blur(1.5px) brightness(0.85);
         transform: scale(1.04);
     }
