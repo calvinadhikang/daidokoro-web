@@ -2217,16 +2217,6 @@ html:has(.story-page) {
         font-size: 11px;
         letter-spacing: 0.025em;
     }
-    .footer-bottom a {
-        color: #f2e8db;
-        text-decoration: underline;
-        text-decoration-color: #b77c77;
-        text-underline-offset: 4px;
-    }
-    .footer-bottom a:hover,
-    .footer-bottom a:focus-visible {
-        color: #f0b7b0;
-    }
     @media (max-width: 800px) {
         .footer-main {
             grid-template-columns: 1fr;

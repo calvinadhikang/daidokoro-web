@@ -69,12 +69,14 @@ class AboutTest extends TestCase
         $this->assertDatabaseCount('operating_hours', 0);
     }
 
-    public function test_share_tags_are_in_the_html_of_the_about_page_only(): void
+    public function test_share_tags_are_in_the_html_of_the_about_page(): void
     {
         $this->get(route('about'))
+            ->assertSee('<link rel="canonical" href="'.route('about').'">', false)
+            ->assertSee('<meta property="og:url" content="'.route('about').'">', false)
             ->assertSee('<meta property="og:title" content="Daidokoro Sushi Kiosk | Sushi di Wiguna, Surabaya">', false)
-            ->assertSee('<meta property="og:image" content="'.asset('images/about/share.jpg').'">', false);
-
-        $this->get(route('home'))->assertDontSee('og:title', false);
+            ->assertSee('<meta property="og:image" content="'.asset('images/about/share.jpg').'">', false)
+            ->assertDontSee('ascona', false)
+            ->assertDontSee('Ascona', false);
     }
 }

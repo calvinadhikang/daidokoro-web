@@ -202,16 +202,6 @@ function Footer({ year }: { year: string }) {
             </div>
             <div className="footer-bottom">
                 <span>© {year} Daidokoro</span>
-                <span>
-                    Desain &amp; pengembangan{' '}
-                    <a
-                        href="https://ascona.co.id/karya/daidokoro-sushi-kiosk/"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                    >
-                        Ascona
-                    </a>
-                </span>
             </div>
         </footer>
     );
