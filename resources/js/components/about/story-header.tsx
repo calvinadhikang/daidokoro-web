@@ -55,10 +55,16 @@ export function StoryHeader({ active }: { active: number }) {
                     {chapterNumber(active)} — {CHAPTERS[active].name}
                 </span>
             </div>
-            <a className="visit-shortcut" href="#visit">
-                <span className="visit-shortcut-text">Jam buka</span>
-                <ArrowIcon />
-            </a>
+            <div className="head-actions">
+                <a className="visit-shortcut" href="/menu">
+                    <span className="visit-shortcut-text">Menu</span>
+                    <ArrowIcon />
+                </a>
+                <a className="visit-shortcut" href="#visit">
+                    <span className="visit-shortcut-text">Jam buka</span>
+                    <ArrowIcon />
+                </a>
+            </div>
         </header>
     );
 }

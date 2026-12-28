@@ -1,5 +1,5 @@
 /*
- * Styles for the /about story page. Everything is nested under .story-page so
+ * Styles for the story homepage. Everything is nested under .story-page so
  * nothing reaches the ordering or admin pages. These rules are unlayered on
  * purpose: they have to win over Tailwind's layered preflight and utilities.
  */
@@ -149,23 +149,36 @@ html:has(.story-page) {
         width: 44px;
         height: 1px;
     }
+    .head-actions {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
     .visit-shortcut {
         border: 1px solid rgba(241, 227, 201, 0.48);
         border-radius: 99px;
         backdrop-filter: blur(12px);
         padding: 13px 19px;
         display: flex;
+        align-items: center;
         gap: 28px;
         text-decoration: none;
         text-transform: uppercase;
         letter-spacing: 0.12em;
         font-size: 10px;
         font-weight: 700;
+        line-height: 1;
         transition: background 0.3s;
     }
+    .visit-shortcut-text {
+        display: block;
+        line-height: 1;
+    }
     .visit-shortcut > .ui-arrow {
+        display: block;
         width: 16px;
         height: 16px;
+        vertical-align: 0;
     }
     .journey {
         position: relative;
@@ -797,6 +810,9 @@ html:has(.story-page) {
         .brand small {
             margin-top: 4px;
             letter-spacing: 0.11em;
+        }
+        .head-actions {
+            gap: 6px;
         }
         .visit-shortcut {
             padding: 11px 13px;

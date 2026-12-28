@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html
-    lang="{{ str_replace('_', '-', app()->getLocale()) }}"
+    lang="{{ str_replace('_', '-', $htmlLang ?? app()->getLocale()) }}"
     translate="no"
     @class(['notranslate', 'dark' => ($appearance ?? 'system') == 'dark'])
 >

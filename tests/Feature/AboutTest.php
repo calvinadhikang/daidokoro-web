@@ -20,12 +20,19 @@ class AboutTest extends TestCase
         parent::tearDown();
     }
 
+    public function test_about_path_redirects_to_the_story_homepage(): void
+    {
+        $this->get('/about')
+            ->assertRedirect(route('home'))
+            ->assertStatus(301);
+    }
+
     public function test_about_page_shows_the_saved_weekly_hours(): void
     {
         OperatingHour::ensureWeekExists();
         Carbon::setTestNow(Carbon::parse('2026-06-27 10:00:00', StoreHoursService::TIMEZONE));
 
-        $this->get(route('about'))
+        $this->get(route('home'))
             ->assertOk()
             ->assertInertia(fn ($page) => $page
                 ->component('about')
@@ -52,7 +59,7 @@ class AboutTest extends TestCase
         ]);
         Carbon::setTestNow(Carbon::parse('2026-06-27 10:00:00', StoreHoursService::TIMEZONE));
 
-        $this->get(route('about'))
+        $this->get(route('home'))
             ->assertInertia(fn ($page) => $page
                 ->where('schedule.reason', 'closed_period')
                 ->where('schedule.closure_label', 'Libur keluarga')
@@ -62,7 +69,7 @@ class AboutTest extends TestCase
 
     public function test_about_page_does_not_invent_hours_that_were_never_saved(): void
     {
-        $this->get(route('about'))
+        $this->get(route('home'))
             ->assertOk()
             ->assertInertia(fn ($page) => $page->has('schedule.days', 0));
 
@@ -71,9 +78,11 @@ class AboutTest extends TestCase
 
     public function test_share_tags_are_in_the_html_of_the_about_page(): void
     {
-        $this->get(route('about'))
-            ->assertSee('<link rel="canonical" href="'.route('about').'">', false)
-            ->assertSee('<meta property="og:url" content="'.route('about').'">', false)
+        $this->get(route('home'))
+            ->assertSee('<html', false)
+            ->assertSee('lang="id"', false)
+            ->assertSee('<link rel="canonical" href="'.route('home').'">', false)
+            ->assertSee('<meta property="og:url" content="'.route('home').'">', false)
             ->assertSee('<meta property="og:title" content="Daidokoro Sushi Kiosk | Sushi di Wiguna, Surabaya">', false)
             ->assertSee('<meta property="og:image" content="'.asset('images/about/share.jpg').'">', false)
             ->assertDontSee('ascona', false)

@@ -32,7 +32,11 @@ const VISITOR_NOTES: { title: ReactNode; text: string }[] = [
         text: 'Jam dan ketersediaan ikan bisa berubah.',
     },
     {
-        title: 'Periksa menu dan harga.',
+        title: (
+            <a className="ig-inline-link" href="/menu">
+                Periksa menu dan harga.
+            </a>
+        ),
         text: 'Pilihan bisa berubah; pastikan sebelum memesan.',
     },
     {
