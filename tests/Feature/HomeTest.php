@@ -25,10 +25,21 @@ class HomeTest extends TestCase
 
         $response->assertOk();
         $response->assertInertia(fn ($page) => $page
-            ->component('home')
-            ->has('storeStatus')
-            ->has('nextSession')
+            ->component('about')
+            ->has('schedule')
         );
+    }
+
+    public function test_share_tags_are_in_the_html_of_the_home_page(): void
+    {
+        $this->get(route('home'))
+            ->assertSee('lang="id"', false)
+            ->assertSee('<link rel="canonical" href="'.route('home').'">', false)
+            ->assertSee('<meta property="og:url" content="'.route('home').'">', false)
+            ->assertSee('<meta property="og:title" content="Daidokoro Sushi Kiosk | Sushi di Wiguna, Surabaya">', false)
+            ->assertSee('<meta property="og:image" content="'.asset('images/about/share.jpg').'">', false)
+            ->assertDontSee('ascona', false)
+            ->assertDontSee('Ascona', false);
     }
 
     public function test_next_session_returns_current_session_when_open(): void

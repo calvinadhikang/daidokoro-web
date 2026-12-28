@@ -72,11 +72,7 @@ class StoreHoursService
         $dayOfWeek = (int) $at->format('w');
         $currentTime = $at->format('H:i:s');
 
-        $closure = OperatingClosure::query()
-            ->whereDate('starts_at', '<=', $date)
-            ->whereDate('ends_at', '>=', $date)
-            ->orderBy('starts_at')
-            ->first();
+        $closure = $this->closureOn($date);
 
         if ($closure !== null) {
             return $this->buildStatus(
@@ -282,6 +278,56 @@ class StoreHoursService
         }
 
         return null;
+    }
+
+    /**
+     * The weekly timetable plus today's state, for public display. `days` is
+     * empty until an admin has saved the operating hours.
+     *
+     * @return array{
+     *     date: string,
+     *     day_of_week: int,
+     *     reason: 'open'|'closed_period'|'weekly_closed'|'outside_hours',
+     *     closure_label: string|null,
+     *     next_opening: string|null,
+     *     days: list<array{day_of_week: int, sessions: list<array{starts_at: string, ends_at: string}>}>
+     * }
+     */
+    public function publicSchedule(?Carbon $at = null): array
+    {
+        $at = ($at ?? $this->now())->timezone(self::TIMEZONE);
+        $days = [];
+
+        foreach (OperatingHour::query()->orderBy('day_of_week')->get() as $day) {
+            $sessions = [];
+
+            foreach ($day->is_closed ? [] : $this->sessionsFromSchedule($day) as $session) {
+                $sessions[] = [
+                    'starts_at' => substr($session['starts_at'], 0, 5),
+                    'ends_at' => substr($session['ends_at'], 0, 5),
+                ];
+            }
+
+            $days[] = ['day_of_week' => $day->day_of_week, 'sessions' => $sessions];
+        }
+
+        return [
+            'date' => $at->toDateString(),
+            'day_of_week' => (int) $at->format('w'),
+            'reason' => $this->status($at)['reason'],
+            'closure_label' => $this->closureOn($at->toDateString())?->label,
+            'next_opening' => $this->nextOpening($at)['message'] ?? null,
+            'days' => $days,
+        ];
+    }
+
+    private function closureOn(string $date): ?OperatingClosure
+    {
+        return OperatingClosure::query()
+            ->whereDate('starts_at', '<=', $date)
+            ->whereDate('ends_at', '>=', $date)
+            ->orderBy('starts_at')
+            ->first();
     }
 
     /**
