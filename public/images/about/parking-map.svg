@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 757 748" role="img" aria-labelledby="title desc">
+<title id="title">Lokasi Daidokoro dan area parkir</title>
+<desc id="desc">Daidokoro berada di sebelah barat Jl. Wiguna Timur XI, sedangkan area parkir yang ditandai berada di sebelah timur jalan, dekat pepohonan.</desc>
+<style>:root{--bg:#F7F2EB;--plot:#E8E3DE;--road:#D6CBC0;--parcel-lines:#C7BBB0;--lot-base:#E9E5DD;--greenspace:#DCE2D3;--trees:#A4B49A;--accent:#9F353A;--parking-fill:#F7E1D9;--text:#352823;--muted:#655D54;--label-bg:#FFFDF8;--label-rule:#9F353A;--marker-stroke:#FFFDF8;--marker-core:#FFFFFF;}</style>
+<rect id="background" width="757" height="748" fill="#F7F2EB"/>
+
+<!-- Actual-road corridor silhouettes from the supplied satellite and vector-map screenshots. -->
+<g id="land-masses">
+<path d="M 94 0 H 334 L 350 250 L 351 385 L 101 405 Z" fill="#E8E3DE"/>
+<path d="M 109 410 L 354 390 L 376 630 L 112 664 Z" fill="#E8E3DE"/>
+<path d="M 400 99 H 757 V 357 H 412 Z" fill="#E8E3DE"/>
+<path d="M 426 414 H 757 V 609 L 422 639 Z" fill="#E9E5DD"/>
+<path d="M 116 718 L 379 687 L 393 748 H 123 Z" fill="#E8E3DE"/>
+</g>
+<g id="street-network" fill="none" stroke="#D6CBC0" stroke-linejoin="round" stroke-linecap="butt">
+  <path id="raya-wiguna-timur" d="M 38 -40 C 44 110 58 272 69 410 S 88 665 100 800" stroke-width="54"/>
+  <path id="wiguna-timur-xi" d="M 361 -30 C 366 80 376 197 378 283 S 391 456 397 550 S 414 694 417 790" stroke-width="47"/>
+  <path id="wiguna-timur-ix" d="M 373 72 C 488 71 605 69 782 71" stroke-width="46"/>
+  <path id="wiguna-timur-x" d="M 388 380 C 499 382 640 385 789 381" stroke-width="44"/>
+  <path id="raya-wiguna-bottom" d="M 57 701 C 170 690 308 670 405 660 S 637 635 783 628" stroke-width="47"/>
+</g>
+<path id="greenspace" d="M 425 415 L 753 410 L 755 610 L 421 642 Z" fill="#DCE2D3"/>
+<g id="tree-canopies" fill="#A4B49A" opacity=".8">
+  <circle cx="461" cy="443" r="24"/><circle cx="502" cy="442" r="25"/><circle cx="551" cy="433" r="26"/><circle cx="603" cy="439" r="29"/><circle cx="648" cy="452" r="30"/><circle cx="694" cy="466" r="35"/>
+  <circle cx="548" cy="589" r="30"/><circle cx="599" cy="583" r="32"/><circle cx="649" cy="574" r="35"/><circle cx="711" cy="557" r="34"/>
+</g>
+<g id="parking-highlight">
+ <path id="parking-area" d="M 435 493 L 518 493 L 518 602 L 435 602 Z" fill="#F7E1D9" stroke="#9F353A" stroke-width="3.5" stroke-linejoin="round"/>
+ <path d="M 444 500 V 507 M 444 500 H 451 M 509 500 V 507 M 509 500 H 502 M 444 595 V 588 M 444 595 H 451 M 509 595 V 588 M 509 595 H 502" fill="none" stroke="#9F353A" stroke-width="3" stroke-linecap="round"/>
+</g>
+<g id="marker-daidokoro" transform="translate(317 294)">
+  <path d="M 0 15 C -7 5 -12 -1 -12 -8 C -12 -15 -6 -21 0 -21 C 7 -21 13 -15 13 -8 C 13 0 7 6 0 15 Z" fill="#9F353A" stroke="#FFFDF8" stroke-width="2"/>
+  <circle cy="-9" r="4.8" fill="#FFFFFF"/>
+</g>
+<g id="marker-parking" transform="translate(476.5 546.5)">
+ <circle r="16" fill="#9F353A" stroke="#FFFDF8" stroke-width="2.5"/>
+ <text y="6" font-family="system-ui, sans-serif" font-size="19" text-anchor="middle" font-weight="800" fill="#FFFFFF">P</text>
+</g>
+
+<g id="map-labels" font-family="Arial, Helvetica, sans-serif" fill="#352823">
+ <g id="restaurant-label" transform="translate(124 252)"><rect width="176" height="38" rx="9" fill="#FFFDF8"/><text x="14" y="25" font-size="19" font-weight="700">Daidokoro</text></g>
+ <path d="M 300 271 L 309 287" fill="none" stroke="#9F353A" stroke-width="2"/>
+ <g id="parking-label" transform="translate(528 518)"><rect width="164" height="38" rx="9" fill="#FFFDF8"/><text x="14" y="25" font-size="19" font-weight="700">Parkir</text></g>
+ <path d="M 527 537 L 519 544" fill="none" stroke="#9F353A" stroke-width="2"/>
+ <text x="420" y="175" transform="rotate(85 420 175)" fill="#655D54" font-size="15" font-weight="600">Jl. Wiguna Timur XI</text>
+ <text x="171" y="689" fill="#655D54" font-size="14" transform="rotate(-8 171 689)">Jl. Raya Wiguna Timur</text>
+</g>
+</svg>
