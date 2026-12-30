@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\NotificationApiController;
 use App\Http\Controllers\Api\OperatingHoursApiController;
 use App\Http\Controllers\Api\ReportApiController;
 use App\Http\Controllers\Api\SalesChannelApiController;
+use App\Http\Controllers\Api\SeasonalFishApiController;
 use App\Http\Controllers\Api\TransactionApiController;
 use App\Http\Controllers\OmakaseController;
 use Illuminate\Support\Facades\Route;
@@ -86,6 +87,15 @@ Route::prefix('customer')->group(function () {
     Route::get('/detail/{customer}', [CustomerApiController::class, 'show']);
     Route::post('/create', [CustomerApiController::class, 'store']);
     Route::post('/update/{customer}', [CustomerApiController::class, 'update']);
+});
+
+Route::prefix('seasonal-fish')->group(function () {
+    Route::get('/', [SeasonalFishApiController::class, 'index']);
+    Route::post('/create', [SeasonalFishApiController::class, 'store']);
+    Route::get('/detail/{id}', [SeasonalFishApiController::class, 'show']);
+    Route::post('/arrivals/create/{id}', [SeasonalFishApiController::class, 'storeArrival']);
+    Route::post('/arrivals/update/{arrival}', [SeasonalFishApiController::class, 'updateArrival']);
+    Route::post('/arrivals/delete/{arrival}', [SeasonalFishApiController::class, 'destroyArrival']);
 });
 
 Route::prefix('channels')->group(function () {
