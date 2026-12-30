@@ -40,4 +40,9 @@ class Customer extends Model
     {
         return PhoneNumber::toLocalInput($this->phone);
     }
+
+    public function omakaseCustomers()
+    {
+        return $this->hasMany(OmakaseCustomer::class);
+    }
 }

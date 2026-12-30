@@ -61,6 +61,10 @@ Route::prefix('omakase')->group(function () {
     Route::post('/menu/create', [OmakaseController::class, 'createOmakaseMenu']);
     Route::post('/menu/delete/{id}', [OmakaseController::class, 'deleteOmakaseMenu']);
     Route::post('/menu/update/{id}', [OmakaseController::class, 'updateOmakaseMenu']);
+
+    Route::post('/customer/create', [OmakaseController::class, 'createOmakaseCustomer']);
+    Route::post('/customer/update/{id}', [OmakaseController::class, 'updateOmakaseCustomer']);
+    Route::post('/customer/delete/{id}', [OmakaseController::class, 'deleteOmakaseCustomer']);
 });
 
 Route::prefix('hours')->group(function () {

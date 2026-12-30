@@ -3,6 +3,16 @@ export type OmakaseMenuItem = {
     name: string;
 };
 
+export type OmakaseGuest = {
+    id: number;
+    customer_id: number;
+    name: string;
+    phone: string;
+    phone_local: string;
+    phone_country: string;
+    phone_display: string;
+};
+
 export type OmakaseSessionSummary = {
     id: number;
     name: string;
@@ -17,6 +27,7 @@ export type OmakaseSessionDetail = {
     date: string;
     menus_count: number;
     menus: OmakaseMenuItem[];
+    customers: OmakaseGuest[];
 };
 
 export type OmakaseSessionOption = {
