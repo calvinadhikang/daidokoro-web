@@ -3,6 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\ImportOmakaseMenusRequest;
+use App\Http\Requests\StoreOmakaseCustomerRequest;
+use App\Http\Requests\UpdateOmakaseCustomerRequest;
+use App\Models\OmakaseCustomer;
 use App\Models\OmakaseMenu;
 use App\Models\OmakaseSession;
 use App\Services\OmakaseService;
@@ -18,13 +21,16 @@ class OmakaseController extends Controller
         return response()->json($omakaseSessions);
     }
 
-    public function getOmakaseSessionById($id)
+    public function getOmakaseSessionById($id, OmakaseService $omakase)
     {
         $omakaseSession = OmakaseSession::findOrFail($id);
         $omakaseSession->load('omakaseMenus');
 
+        $payload = $omakaseSession->toArray();
+        $payload['omakase_customers'] = $omakase->customers($omakaseSession);
+
         return response()->json(
-            $omakaseSession,
+            $payload,
             200
         );
     }
@@ -97,5 +103,40 @@ class OmakaseController extends Controller
         $omakaseMenu->update($request->all());
 
         return response()->json($omakaseMenu);
+    }
+
+    public function createOmakaseCustomer(StoreOmakaseCustomerRequest $request, OmakaseService $omakase): JsonResponse
+    {
+        $validated = $request->validated();
+        $session = OmakaseSession::query()->findOrFail($validated['omakase_session_id']);
+        $result = $omakase->addCustomer($session, $validated['name'], $validated['phone']);
+
+        return response()->json([
+            ...$omakase->formatCustomer($result['guest']),
+            'reused' => $result['reused'],
+        ]);
+    }
+
+    public function updateOmakaseCustomer(
+        UpdateOmakaseCustomerRequest $request,
+        int $id,
+        OmakaseService $omakase,
+    ): JsonResponse {
+        $guest = OmakaseCustomer::query()->findOrFail($id);
+        $validated = $request->validated();
+        $result = $omakase->updateCustomer($guest, $validated['name'], $validated['phone']);
+
+        return response()->json([
+            ...$omakase->formatCustomer($result['guest']),
+            'reused' => $result['reused'],
+        ]);
+    }
+
+    public function deleteOmakaseCustomer(int $id, OmakaseService $omakase): JsonResponse
+    {
+        $guest = OmakaseCustomer::query()->findOrFail($id);
+        $omakase->deleteCustomer($guest);
+
+        return response()->json(['message' => 'Omakase customer deleted successfully']);
     }
 }

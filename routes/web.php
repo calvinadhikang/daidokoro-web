@@ -110,6 +110,9 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::post('/omakase/{omakaseSession}/menus', [OmakaseAdminController::class, 'storeMenu'])->name('omakase.menus.store');
         Route::put('/omakase/{omakaseSession}/menus/{omakaseMenu}', [OmakaseAdminController::class, 'updateMenu'])->name('omakase.menus.update');
         Route::delete('/omakase/{omakaseSession}/menus/{omakaseMenu}', [OmakaseAdminController::class, 'destroyMenu'])->name('omakase.menus.destroy');
+        Route::post('/omakase/{omakaseSession}/customers', [OmakaseAdminController::class, 'storeCustomer'])->name('omakase.customers.store');
+        Route::put('/omakase/{omakaseSession}/customers/{omakaseCustomer}', [OmakaseAdminController::class, 'updateCustomer'])->name('omakase.customers.update');
+        Route::delete('/omakase/{omakaseSession}/customers/{omakaseCustomer}', [OmakaseAdminController::class, 'destroyCustomer'])->name('omakase.customers.destroy');
 
         Route::get('/hours', [OperationalHoursController::class, 'edit'])->name('hours.edit');
         Route::put('/hours', [OperationalHoursController::class, 'update'])->name('hours.update');

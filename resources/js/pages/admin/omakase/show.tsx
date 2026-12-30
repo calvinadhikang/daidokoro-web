@@ -3,8 +3,11 @@ import { useState } from 'react';
 
 import { ConfirmDialog } from '@/components/admin/confirm-dialog';
 import { inputClassName, labelClassName } from '@/components/admin/menu-form';
+import { PhoneInput } from '@/components/phone-input';
 import { formatOmakaseDate, omakaseSessionOptionLabel } from '@/lib/omakase';
+import { DEFAULT_PHONE_REGION } from '@/lib/phone-countries';
 import type {
+    OmakaseGuest,
     OmakaseMenuItem,
     OmakaseSessionDetail,
     OmakaseSessionOption,
@@ -108,12 +111,132 @@ function OmakaseMenuRow({
     );
 }
 
+function OmakaseGuestRow({
+    sessionId,
+    guest,
+    onDelete,
+}: {
+    sessionId: number;
+    guest: OmakaseGuest;
+    onDelete: (guest: OmakaseGuest) => void;
+}) {
+    const [editing, setEditing] = useState(false);
+    const form = useForm({
+        name: guest.name,
+        phone: guest.phone_local,
+        phone_country: guest.phone_country || DEFAULT_PHONE_REGION,
+    });
+
+    function startEdit() {
+        form.setData({
+            name: guest.name,
+            phone: guest.phone_local,
+            phone_country: guest.phone_country || DEFAULT_PHONE_REGION,
+        });
+        form.clearErrors();
+        setEditing(true);
+    }
+
+    function save(event: React.FormEvent) {
+        event.preventDefault();
+        form.put(`/admin/omakase/${sessionId}/customers/${guest.id}`, {
+            preserveScroll: true,
+            onSuccess: () => setEditing(false),
+        });
+    }
+
+    return (
+        <li className="rounded-lg border border-[#e3e3e0] bg-white p-3 dark:border-[#3E3E3A] dark:bg-[#161615]">
+            {editing ? (
+                <form onSubmit={save} className="space-y-2">
+                    <input
+                        id={`guest-${guest.id}-name`}
+                        type="text"
+                        value={form.data.name}
+                        onChange={(event) =>
+                            form.setData('name', event.target.value)
+                        }
+                        className={inputClassName}
+                        maxLength={255}
+                        aria-label="Guest name"
+                    />
+                    {form.errors.name && (
+                        <p className="text-xs text-[#b42318]">
+                            {form.errors.name}
+                        </p>
+                    )}
+                    <PhoneInput
+                        id={`guest-${guest.id}-phone`}
+                        country={form.data.phone_country}
+                        nationalNumber={form.data.phone}
+                        onCountryChange={(region) =>
+                            form.setData('phone_country', region)
+                        }
+                        onNationalNumberChange={(value) =>
+                            form.setData('phone', value)
+                        }
+                    />
+                    {form.errors.phone && (
+                        <p className="text-xs text-[#b42318]">
+                            {form.errors.phone}
+                        </p>
+                    )}
+                    <div className="flex gap-3">
+                        <button
+                            type="submit"
+                            disabled={form.processing}
+                            className="text-sm font-medium disabled:opacity-50"
+                        >
+                            {form.processing ? 'Saving...' : 'Save'}
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => setEditing(false)}
+                            className="text-sm font-medium text-[#706f6c] dark:text-[#A1A09A]"
+                        >
+                            Cancel
+                        </button>
+                    </div>
+                </form>
+            ) : (
+                <div className="flex items-start gap-3">
+                    <div className="min-w-0 flex-1">
+                        <p className="font-medium break-words">{guest.name}</p>
+                        <p className="text-sm text-[#706f6c] dark:text-[#A1A09A]">
+                            {guest.phone_display}
+                        </p>
+                    </div>
+                    <button
+                        type="button"
+                        onClick={startEdit}
+                        className="pt-0.5 text-sm font-medium"
+                    >
+                        Edit
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => onDelete(guest)}
+                        className="pt-0.5 text-sm font-medium text-[#b42318]"
+                    >
+                        Remove
+                    </button>
+                </div>
+            )}
+        </li>
+    );
+}
+
 function AdminOmakaseShowBody({ session, importSources }: Props) {
     const sessionForm = useForm({
         name: session.name,
         date: session.date,
     });
     const addForm = useForm({ menu_name: '' });
+    const addGuestForm = useForm({
+        name: '',
+        phone: '',
+        phone_country: DEFAULT_PHONE_REGION,
+    });
     const importForm = useForm({ source_session_id: '' });
     const [deleteSessionOpen, setDeleteSessionOpen] = useState(false);
     const [deleteSessionLoading, setDeleteSessionLoading] = useState(false);
@@ -121,6 +244,10 @@ function AdminOmakaseShowBody({ session, importSources }: Props) {
         null,
     );
     const [deleteMenuLoading, setDeleteMenuLoading] = useState(false);
+    const [guestToDelete, setGuestToDelete] = useState<OmakaseGuest | null>(
+        null,
+    );
+    const [deleteGuestLoading, setDeleteGuestLoading] = useState(false);
 
     const selectedSource = importSources.find(
         (source) => String(source.id) === importForm.data.source_session_id,
@@ -136,6 +263,14 @@ function AdminOmakaseShowBody({ session, importSources }: Props) {
         addForm.post(`/admin/omakase/${session.id}/menus`, {
             preserveScroll: true,
             onSuccess: () => addForm.reset('menu_name'),
+        });
+    }
+
+    function addGuest(event: React.FormEvent) {
+        event.preventDefault();
+        addGuestForm.post(`/admin/omakase/${session.id}/customers`, {
+            preserveScroll: true,
+            onSuccess: () => addGuestForm.reset('name', 'phone'),
         });
     }
 
@@ -155,6 +290,24 @@ function AdminOmakaseShowBody({ session, importSources }: Props) {
                 setDeleteSessionOpen(false);
             },
         });
+    }
+
+    function confirmDeleteGuest() {
+        if (!guestToDelete) {
+            return;
+        }
+
+        setDeleteGuestLoading(true);
+        router.delete(
+            `/admin/omakase/${session.id}/customers/${guestToDelete.id}`,
+            {
+                preserveScroll: true,
+                onFinish: () => {
+                    setDeleteGuestLoading(false);
+                    setGuestToDelete(null);
+                },
+            },
+        );
     }
 
     function confirmDeleteMenu() {
@@ -184,6 +337,20 @@ function AdminOmakaseShowBody({ session, importSources }: Props) {
                 loading={deleteSessionLoading}
                 onConfirm={confirmDeleteSession}
                 onCancel={() => setDeleteSessionOpen(false)}
+            />
+            <ConfirmDialog
+                open={guestToDelete !== null}
+                title="Remove this guest?"
+                description={
+                    guestToDelete
+                        ? `Remove "${guestToDelete.name}" from this session? The customer record stays saved.`
+                        : ''
+                }
+                confirmLabel="Remove"
+                variant="danger"
+                loading={deleteGuestLoading}
+                onConfirm={confirmDeleteGuest}
+                onCancel={() => setGuestToDelete(null)}
             />
             <ConfirmDialog
                 open={menuToDelete !== null}
@@ -276,6 +443,78 @@ function AdminOmakaseShowBody({ session, importSources }: Props) {
                         {sessionForm.processing ? 'Saving...' : 'Save session'}
                     </button>
                 </form>
+
+                <section className="mb-8">
+                    <h2 className="mb-1 text-base font-semibold">Guests</h2>
+                    <p className="mb-4 text-sm text-[#706f6c] dark:text-[#A1A09A]">
+                        A matching phone number uses the registered customer.
+                    </p>
+                    <form onSubmit={addGuest} className="mb-4 space-y-2">
+                        <label
+                            htmlFor="new-guest-name"
+                            className={labelClassName}
+                        >
+                            Add guest
+                        </label>
+                        <input
+                            id="new-guest-name"
+                            type="text"
+                            value={addGuestForm.data.name}
+                            onChange={(event) =>
+                                addGuestForm.setData('name', event.target.value)
+                            }
+                            className={inputClassName}
+                            placeholder="Name"
+                            maxLength={255}
+                        />
+                        {addGuestForm.errors.name && (
+                            <p className="text-xs text-[#b42318]">
+                                {addGuestForm.errors.name}
+                            </p>
+                        )}
+                        <PhoneInput
+                            id="new-guest-phone"
+                            country={addGuestForm.data.phone_country}
+                            nationalNumber={addGuestForm.data.phone}
+                            onCountryChange={(region) =>
+                                addGuestForm.setData('phone_country', region)
+                            }
+                            onNationalNumberChange={(value) =>
+                                addGuestForm.setData('phone', value)
+                            }
+                        />
+                        {addGuestForm.errors.phone && (
+                            <p className="text-xs text-[#b42318]">
+                                {addGuestForm.errors.phone}
+                            </p>
+                        )}
+                        <button
+                            type="submit"
+                            disabled={addGuestForm.processing}
+                            className="w-full rounded-md border border-[#e3e3e0] px-4 py-2.5 text-sm font-medium disabled:opacity-50 dark:border-[#3E3E3A]"
+                        >
+                            {addGuestForm.processing
+                                ? 'Adding...'
+                                : 'Add guest'}
+                        </button>
+                    </form>
+                    {session.customers.length === 0 ? (
+                        <p className="text-sm text-[#706f6c] dark:text-[#A1A09A]">
+                            No guests yet.
+                        </p>
+                    ) : (
+                        <ul className="space-y-2">
+                            {session.customers.map((guest) => (
+                                <OmakaseGuestRow
+                                    key={guest.id}
+                                    sessionId={session.id}
+                                    guest={guest}
+                                    onDelete={setGuestToDelete}
+                                />
+                            ))}
+                        </ul>
+                    )}
+                </section>
 
                 <section className="mb-8">
                     <h2 className="mb-1 text-base font-semibold">Menus</h2>

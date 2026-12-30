@@ -3,10 +3,13 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\ImportOmakaseMenusRequest;
+use App\Http\Requests\StoreOmakaseCustomerRequest;
 use App\Http\Requests\StoreOmakaseMenuRequest;
 use App\Http\Requests\StoreOmakaseSessionRequest;
+use App\Http\Requests\UpdateOmakaseCustomerRequest;
 use App\Http\Requests\UpdateOmakaseMenuRequest;
 use App\Http\Requests\UpdateOmakaseSessionRequest;
+use App\Models\OmakaseCustomer;
 use App\Models\OmakaseMenu;
 use App\Models\OmakaseSession;
 use App\Services\OmakaseService;
@@ -154,11 +157,65 @@ class OmakaseAdminController extends Controller
             ->with('success', 'Menu deleted successfully.');
     }
 
+    public function storeCustomer(StoreOmakaseCustomerRequest $request, OmakaseSession $omakaseSession): RedirectResponse
+    {
+        $validated = $request->validated();
+        $result = $this->omakase->addCustomer($omakaseSession, $validated['name'], $validated['phone']);
+        $guest = $this->omakase->formatCustomer($result['guest']);
+
+        return redirect()
+            ->route('admin.omakase.show', $omakaseSession)
+            ->with('success', $this->customerSavedMessage($guest['name'], $result['reused'], created: true));
+    }
+
+    public function updateCustomer(
+        UpdateOmakaseCustomerRequest $request,
+        OmakaseSession $omakaseSession,
+        OmakaseCustomer $omakaseCustomer,
+    ): RedirectResponse {
+        $validated = $request->validated();
+        $result = $this->omakase->updateCustomer(
+            $this->customerOnSession($omakaseSession, $omakaseCustomer),
+            $validated['name'],
+            $validated['phone'],
+        );
+        $guest = $this->omakase->formatCustomer($result['guest']);
+
+        return redirect()
+            ->route('admin.omakase.show', $omakaseSession)
+            ->with('success', $this->customerSavedMessage($guest['name'], $result['reused'], created: false));
+    }
+
+    public function destroyCustomer(OmakaseSession $omakaseSession, OmakaseCustomer $omakaseCustomer): RedirectResponse
+    {
+        $this->omakase->deleteCustomer($this->customerOnSession($omakaseSession, $omakaseCustomer));
+
+        return redirect()
+            ->route('admin.omakase.show', $omakaseSession)
+            ->with('success', 'Guest removed from this session.');
+    }
+
     private function menuOnSession(OmakaseSession $session, OmakaseMenu $menu): OmakaseMenu
     {
         abort_unless((int) $menu->omakase_session_id === (int) $session->id, 404);
 
         return $menu;
+    }
+
+    private function customerOnSession(OmakaseSession $session, OmakaseCustomer $guest): OmakaseCustomer
+    {
+        abort_unless((int) $guest->omakase_session_id === (int) $session->id, 404);
+
+        return $guest;
+    }
+
+    private function customerSavedMessage(string $name, bool $reused, bool $created): string
+    {
+        if ($reused) {
+            return "This number is already registered as {$name}. That customer was used.";
+        }
+
+        return $created ? 'Guest added successfully.' : 'Guest updated successfully.';
     }
 
     private function importMessage(OmakaseSession $source, int $available, int $copied): string

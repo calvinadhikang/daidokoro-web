@@ -2,14 +2,19 @@
 
 namespace App\Services;
 
+use App\Models\Customer;
+use App\Models\OmakaseCustomer;
 use App\Models\OmakaseMenu;
 use App\Models\OmakaseSession;
+use App\Support\PhoneNumber;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class OmakaseService
 {
+    public function __construct(private CustomerDirectoryService $customers) {}
+
     /**
      * @return array{id: int, name: string, date: string, menus_count: int, menu_preview: list<string>}
      */
@@ -27,11 +32,21 @@ class OmakaseService
     }
 
     /**
-     * @return array{id: int, name: string, date: string, menus_count: int, menus: list<array{id: int, name: string}>}
+     * @return array{
+     *     id: int,
+     *     name: string,
+     *     date: string,
+     *     menus_count: int,
+     *     menus: list<array{id: int, name: string}>,
+     *     customers: list<array{id: int, customer_id: int, name: string, phone: string, phone_local: string, phone_country: string, phone_display: string}>
+     * }
      */
     public function detail(OmakaseSession $session): array
     {
-        $session->load(['omakaseMenus' => fn ($query) => $query->orderBy('id')]);
+        $session->load([
+            'omakaseMenus' => fn ($query) => $query->orderBy('id'),
+            'omakaseCustomers' => fn ($query) => $query->orderBy('id')->with('customer'),
+        ]);
         $menus = $session->omakaseMenus;
 
         return [
@@ -44,6 +59,10 @@ class OmakaseService
                     'id' => $menu->id,
                     'name' => $menu->name,
                 ])
+                ->values()
+                ->all(),
+            'customers' => $session->omakaseCustomers
+                ->map(fn (OmakaseCustomer $guest) => $this->formatCustomer($guest))
                 ->values()
                 ->all(),
         ];
@@ -96,9 +115,132 @@ class OmakaseService
     public function delete(OmakaseSession $session): void
     {
         DB::transaction(function () use ($session) {
+            $session->omakaseCustomers()->delete();
             $session->omakaseMenus()->delete();
             $session->delete();
         });
+    }
+
+    /**
+     * @return list<array{id: int, customer_id: int, name: string, phone: string, phone_local: string, phone_country: string, phone_display: string}>
+     */
+    public function customers(OmakaseSession $session): array
+    {
+        return $session->omakaseCustomers()
+            ->with('customer')
+            ->orderBy('id')
+            ->get()
+            ->map(fn (OmakaseCustomer $guest) => $this->formatCustomer($guest))
+            ->values()
+            ->all();
+    }
+
+    /**
+     * @return array{guest: OmakaseCustomer, reused: bool}
+     */
+    public function addCustomer(OmakaseSession $session, string $name, string $phone): array
+    {
+        return DB::transaction(function () use ($session, $name, $phone) {
+            $normalized = PhoneNumber::normalize($phone) ?? $phone;
+            $existing = Customer::query()->where('phone', $normalized)->first();
+            $reused = $existing !== null;
+            $customer = $existing ?? $this->customers->create(trim($name), $normalized);
+
+            $this->assertCustomerNotOnSession($session, $customer);
+
+            $guest = $session->omakaseCustomers()->create([
+                'customer_id' => $customer->id,
+            ]);
+
+            return [
+                'guest' => $guest->load('customer'),
+                'reused' => $reused,
+            ];
+        });
+    }
+
+    /**
+     * @return array{guest: OmakaseCustomer, reused: bool}
+     */
+    public function updateCustomer(OmakaseCustomer $guest, string $name, string $phone): array
+    {
+        return DB::transaction(function () use ($guest, $name, $phone) {
+            $guest->load(['customer', 'omakaseSession']);
+            $current = $guest->customer;
+            $normalized = PhoneNumber::normalize($phone) ?? $phone;
+            $trimmedName = trim($name);
+
+            if ($current->phone === $normalized) {
+                $current->update(['name' => $trimmedName]);
+
+                return [
+                    'guest' => $guest->fresh(['customer']) ?? $guest->load('customer'),
+                    'reused' => false,
+                ];
+            }
+
+            $other = Customer::query()->where('phone', $normalized)->first();
+
+            if ($other !== null) {
+                $this->assertCustomerNotOnSession($guest->omakaseSession, $other, $guest->id);
+                $guest->update(['customer_id' => $other->id]);
+
+                return [
+                    'guest' => $guest->fresh(['customer']) ?? $guest->load('customer'),
+                    'reused' => true,
+                ];
+            }
+
+            $created = $this->customers->create($trimmedName, $normalized);
+            $guest->update(['customer_id' => $created->id]);
+
+            return [
+                'guest' => $guest->fresh(['customer']) ?? $guest->load('customer'),
+                'reused' => false,
+            ];
+        });
+    }
+
+    public function deleteCustomer(OmakaseCustomer $guest): void
+    {
+        $guest->delete();
+    }
+
+    /**
+     * @return array{id: int, customer_id: int, name: string, phone: string, phone_local: string, phone_country: string, phone_display: string}
+     */
+    public function formatCustomer(OmakaseCustomer $guest): array
+    {
+        $customer = $guest->customer;
+        $meta = PhoneNumber::metadata($customer->phone);
+
+        return [
+            'id' => $guest->id,
+            'customer_id' => $customer->id,
+            'name' => $customer->name,
+            'phone' => $customer->phone,
+            'phone_local' => $meta['phone_local'],
+            'phone_country' => $meta['phone_country'],
+            'phone_display' => $meta['phone_display'],
+        ];
+    }
+
+    private function assertCustomerNotOnSession(
+        OmakaseSession $session,
+        Customer $customer,
+        ?int $ignoreGuestId = null,
+    ): void {
+        $query = $session->omakaseCustomers()->where('customer_id', $customer->id);
+
+        if ($ignoreGuestId !== null) {
+            $query->where('id', '!=', $ignoreGuestId);
+        }
+
+        if ($query->exists()) {
+            throw ValidationException::withMessages([
+                'phone' => 'This customer is already on this session.',
+            ]);
+        }
     }
 
     public function addMenu(OmakaseSession $session, string $name): OmakaseMenu
